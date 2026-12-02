@@ -24,6 +24,13 @@ interface AppBackend {
 
     val tunnelState: StateFlow<TunnelState>
 
+    /**
+     * 本次连接的起始时刻（epoch 毫秒），未连接时为 null。由后端持有，UI 重建后仍能读到原始
+     * 起始时间，所以连接时长不会在 Activity 重建 / 重进界面时归零。
+     */
+    val connectedSince: StateFlow<Long?>
+        get() = MutableStateFlow(null)
+
     suspend fun connect(
         feed: FeedState,
         rawConfig: String,

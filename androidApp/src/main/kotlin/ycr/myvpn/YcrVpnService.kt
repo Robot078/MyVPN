@@ -117,7 +117,7 @@ class YcrVpnService : VpnService() {
 
         val builder = Builder()
             .setSession("YCR VPN")
-            .setMtu(9000)
+            .setMtu(1500)
             // Outside the fake-ip pool (198.18.0.0/16) so a fake IP can never collide
             // with the interface address. DNS answers are hijacked inside the tunnel.
             .addAddress("172.19.0.1", 30)
@@ -157,9 +157,11 @@ class YcrVpnService : VpnService() {
 
         val fd = builder.establish() ?: error("VpnService.establish() returned null")
         tun = fd
-        // Android's process spawn closes inherited non-stdio fds (CLOEXEC_DEFAULT),
-        // so hand the tun over as the child's stderr (fd 2): mihomo logs to stdout,
-        // which is redirected to core.log, and never writes to stderr itself.
+        // Android's process spawn closes inherited non-stdio fds (CLOEXEC_DEFAULT), so the tun
+        // descriptor has to ride on one of fd 0/1/2. fd 2 (stderr) is the only one that actually
+        // works here: ProcessBuilder.redirectError(INHERIT) hands our dup2'd tun to the child,
+        // whereas redirectInput(INHERIT) on fd 0 makes gvisor fail with "configure tun interface:
+        // permission denied". mihomo logs to stdout (-> core.log) and never writes stderr itself.
         writeConfigWithTun(configFile, 2)
         Logs.i("vpn", "tun established · fd=${fd.fd} · perApp=$perAppMode(${packages.size})")
 
@@ -201,7 +203,7 @@ class YcrVpnService : VpnService() {
             append("  enable: true\n")
             append("  file-descriptor: ").append(fd).append('\n')
             append("  stack: gvisor\n")
-            append("  mtu: 9000\n")
+            append("  mtu: 1500\n")
             append("  dns-hijack:\n")
             append("    - any:53\n")
             append("  auto-route: false\n")

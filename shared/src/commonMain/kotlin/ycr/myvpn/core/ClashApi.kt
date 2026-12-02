@@ -44,29 +44,18 @@ object ClashApi {
     }.getOrNull()
 
     /**
-     * 解析 `GET /proxies` 中每个策略组的当前成员：
-     *  - 返回值为组名 → 具体节点名
-     *  - 组嵌套组（例如 节点选择 → 自动选择 → 某节点）时沿 `now` 追问到叶子节点，
-     *    这样 UI 展示的是真正在跑流量的节点。
+     * 解析 `GET /proxies` 中每个策略组当前选中的**直接成员**：
+     *  - 返回值为组名 → 该组 `now`（可能是子组名，不追到叶子）
+     *  - 追叶子交给 [ParsedConfig.resolveLeaf]，这样 UI 的 CURRENT/SELECTED 标记对应的是
+     *    用户可手动切换的直接成员，与回放给内核的 name 口径一致。
      */
     fun parseSelections(text: String): Map<String, String> = runCatching {
         val proxies = Json.parseToJsonElement(text).jsonObject["proxies"]?.jsonObject
             ?: return emptyMap()
-        val now = proxies.mapNotNull { (name, element) ->
+        proxies.mapNotNull { (name, element) ->
             val current = (element as? JsonObject)?.get("now")?.jsonPrimitive?.contentOrNull
             if (current.isNullOrBlank()) null else name to current
         }.toMap()
-        fun resolve(name: String): String {
-            var current = name
-            var depth = 0
-            while (depth++ < 8) {
-                val next = now[current] ?: return current
-                if (next == current) return current
-                current = next
-            }
-            return current
-        }
-        now.mapValues { (_, current) -> resolve(current) }
     }.getOrDefault(emptyMap())
 
     /** `GET /proxies` → 名称到类型（如 香港2 → "shadowsocks"）。 */

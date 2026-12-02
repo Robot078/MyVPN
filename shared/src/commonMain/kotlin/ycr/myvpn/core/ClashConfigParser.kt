@@ -1,57 +1,49 @@
 package ycr.myvpn.core
 
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlList
-import com.charleskorn.kaml.YamlMap
-import com.charleskorn.kaml.YamlNode
-import com.charleskorn.kaml.YamlScalar
-
 /**
  * Parses the subset of a Clash / mihomo config that the UI needs for offline display.
  * Proxy groups are flattened to concrete nodes: subscription groups are presented as
  * manual (select) lists, with automatic groups resolved to their member nodes.
+ *
+ * 底层 YAML 解析通过 [loadYaml]（各平台 snakeyaml）完成，与内核配置生成共用同一口径。
  */
 object ClashConfigParser {
 
     private val infoName = Regex(
-        "剩余流量|距离下次|距离下 次|套餐到期|到期时间|重置|官网|官網|訂閱|订阅|放丢失|放丟失|建議|建议|客服|网址|網址|流量|expire|traffic|剩余|距離下次",
+        "剩余流量|距离下次|套餐到期|到期时间|重置|官网|官網|訂閱|订阅|建議|建议|客服|网址|網址|流量|expire|traffic|剩余|距離下次",
         RegexOption.IGNORE_CASE,
     )
     private val directives = setOf("DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "BLOCK")
 
     fun parse(text: String): ParsedConfig {
-        val root = Yaml.default.parseToYamlNode(text) as? YamlMap
+        val root = loadYaml(text) as? Map<*, *>
             ?: error("配置文件不是 YAML 对象")
 
-        val nodes = root.get<YamlList>("proxies")
-            ?.items
-            .orEmpty()
+        val nodes = root.list("proxies")
             .mapNotNull(::parseProxy)
             .filterNot(::isInfoNode)
             .distinctBy { it.name }
 
         val nodeMap = nodes.associateBy { it.name }
-        val rawGroups = root.get<YamlList>("proxy-groups")
-            ?.items
-            .orEmpty()
+        val rawGroups = root.list("proxy-groups")
             .mapNotNull(::parseGroup)
             .distinctBy { it.name }
-        val rawGroupMap = rawGroups.associateBy { it.name }
+        val rawGroupNames = rawGroups.map { it.name }.toSet()
 
-        // Show every proxy group (select / url-test / fallback / load-balance), like
-        // other Clash clients; non-select groups are auto-managed and read-only in UI.
+        // 保留每个组的直接成员（节点 / 子组 / 指令），不展平成叶子节点：这样手动选择回放给
+        // 内核的 name 永远是该组的合法直接成员，组套组时 PUT /proxies/{group} 不会被 400 拒绝。
         val groups = rawGroups.mapNotNull { group ->
-            val resolved = resolveMembers(group, rawGroupMap, nodeMap)
-            if (resolved.isEmpty()) null else group.copy(members = resolved)
+            val members = group.members.filter { member ->
+                member in nodeMap || member in rawGroupNames || member in directives
+            }
+            if (members.isEmpty()) null else group.copy(members = members)
         }
 
-        val rules = root.get<YamlList>("rules")
-            ?.items
-            .orEmpty()
-            .mapNotNull { (it as? YamlScalar)?.content }
+        val rules = root.list("rules")
+            .mapNotNull { (it as? String) }
             .mapNotNull(::parseRule)
 
-        val mainGroup = pickMainGroup(groups)
+        val mainGroup = pickMainGroup(groups, rules)
         Logs.i(
             "yaml",
             "parsed ${nodes.size} nodes / ${groups.size} groups / ${rules.size} rules · main=${mainGroup ?: "-"}",
@@ -59,55 +51,49 @@ object ClashConfigParser {
         return ParsedConfig(nodes = nodes, groups = groups, mainGroup = mainGroup, rules = rules)
     }
 
-    private fun parseProxy(node: YamlNode): ProxyNode? {
-        val map = node as? YamlMap ?: return null
-        val name = map.getScalar("name")?.content ?: return null
-        val type = map.getScalar("type")?.content ?: "unknown"
-        val server = map.getScalar("server")?.content.orEmpty()
-        val port = map.getScalar("port")?.content?.toIntOrNull() ?: 0
+    private fun Map<*, *>.list(key: String): List<Any?> = (this[key] as? List<*>).orEmpty()
+
+    private fun Map<*, *>.string(key: String): String? = this[key]?.toString()
+
+    private fun parseProxy(node: Any?): ProxyNode? {
+        val map = node as? Map<*, *> ?: return null
+        val name = map.string("name") ?: return null
+        val type = map.string("type") ?: "unknown"
+        val server = map.string("server").orEmpty()
+        val port = map.string("port")?.toIntOrNull() ?: 0
         return ProxyNode(name = name, type = type, server = server, port = port)
     }
 
-    private fun parseGroup(node: YamlNode): ProxyGroup? {
-        val map = node as? YamlMap ?: return null
-        val name = map.getScalar("name")?.content ?: return null
-        val type = map.getScalar("type")?.content ?: "select"
-        val members = map.get<YamlList>("proxies")?.items
-            .orEmpty()
-            .mapNotNull { (it as? YamlScalar)?.content }
+    private fun parseGroup(node: Any?): ProxyGroup? {
+        val map = node as? Map<*, *> ?: return null
+        val name = map.string("name") ?: return null
+        val type = map.string("type") ?: "select"
+        val members = map.list("proxies").mapNotNull { it?.toString() }
         return ProxyGroup(name = name, type = type, members = members)
     }
 
-    private fun resolveMembers(
-        group: ProxyGroup,
-        groups: Map<String, ProxyGroup>,
-        nodes: Map<String, ProxyNode>,
-    ): List<String> {
-        val result = LinkedHashSet<String>()
-        val visited = mutableSetOf<String>()
-
-        fun walk(name: String, depth: Int) {
-            if (depth > 6) return
-            if (name in nodes) {
-                result += name
-                return
-            }
-            if (name in directives) return
-            val child = groups[name] ?: return
-            if (!visited.add(name)) return
-            child.members.forEach { walk(it, depth + 1) }
-        }
-
-        group.members.forEach { walk(it, 0) }
-        return result.toList()
-    }
-
-    private fun pickMainGroup(groups: List<ProxyGroup>): String? {
+    /**
+     * 基于配置结构挑主策略组（而不是猜特定机场的组名），优先级：
+     *  1. 规则里最后一条 MATCH / FINAL 指向的组——配置自己声明的兜底出口，最权威；
+     *  2. 名字是通用约定（节点选择 / Proxy / 代理）的 select 组；
+     *  3. 第一个 select 组（用户可手动切换的组通常就是主组）；
+     *  4. 第一个组。
+     */
+    private fun pickMainGroup(groups: List<ProxyGroup>, rules: List<ParsedRule>): String? {
         if (groups.isEmpty()) return null
-        val preferred = listOf("节点选择", "Proxy", "PROXY", "代理", "CyberGuard", "宝可梦", "节点选择")
-        groups.firstOrNull { group -> preferred.any { group.name.equals(it, ignoreCase = true) } }?.let {
-            return it.name
-        }
+        val groupNames = groups.map { it.name }.toSet()
+
+        rules.lastOrNull { it.raw.uppercase().let { r -> r.startsWith("MATCH,") || r.startsWith("FINAL,") } }
+            ?.target
+            ?.takeIf { it in groupNames }
+            ?.let { return it }
+
+        val commonNames = listOf("节点选择", "Proxy", "代理")
+        groups.firstOrNull { it.isManual && commonNames.any { name -> it.name.equals(name, ignoreCase = true) } }
+            ?.let { return it.name }
+
+        groups.firstOrNull { it.isManual }?.let { return it.name }
+
         return groups.first().name
     }
 

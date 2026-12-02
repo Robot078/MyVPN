@@ -34,6 +34,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.ktor.client.cio)
             implementation(libs.androidx.datastore.preferences)
+            implementation(libs.snakeyaml)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -51,12 +52,12 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
-            implementation(libs.kaml)
             api(libs.okio)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
             implementation(libs.androidx.datastore.preferences)
+            implementation(libs.snakeyaml)
         }
     }
 }

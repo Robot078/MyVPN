@@ -18,7 +18,7 @@ data class FeedState(
     val id: String,
     val name: String,
     val url: String,
-    val intervalHours: Int? = 5,
+    val intervalHours: Int? = null,
     val lastUpdated: Long? = null,
     val nodeCount: Int = 0,
     val groupCount: Int = 0,
@@ -91,6 +91,27 @@ data class ProxyGroup(
 /** 订阅里的一条规则（保留原文 + 目标分组），用于分组说明。 */
 data class ParsedRule(val raw: String, val target: String)
 
+/** 指令型成员：不是节点也不是子组，由内核内建处理。 */
+private val directiveMembers = setOf("DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "BLOCK")
+
+/**
+ * 策略组的一个直接成员。保留订阅的原始组结构（组可以套组），而不是展平成叶子节点，
+ * 这样手动选择回放给内核的 name 永远是该组的合法直接成员。
+ */
+sealed interface GroupMember {
+    val name: String
+
+    data class Node(val node: ProxyNode) : GroupMember {
+        override val name: String get() = node.name
+    }
+
+    data class SubGroup(val group: ProxyGroup) : GroupMember {
+        override val name: String get() = group.name
+    }
+
+    data class Directive(override val name: String) : GroupMember
+}
+
 data class ParsedConfig(
     val nodes: List<ProxyNode>,
     val groups: List<ProxyGroup>,
@@ -99,6 +120,44 @@ data class ParsedConfig(
 ) {
     fun node(name: String): ProxyNode? = nodes.firstOrNull { it.name == name }
 
-    fun membersOf(group: ProxyGroup): List<ProxyNode> =
-        group.members.mapNotNull { name -> node(name) }
+    fun groupOf(name: String): ProxyGroup? = groups.firstOrNull { it.name == name }
+
+    /** 组的直接成员（节点 / 子组 / 指令），保留订阅原始结构，不展平。 */
+    fun members(group: ProxyGroup): List<GroupMember> = group.members.map { name ->
+        node(name)?.let { return@map GroupMember.Node(it) }
+        groupOf(name)?.let { return@map GroupMember.SubGroup(it) }
+        GroupMember.Directive(name)
+    }
+
+    /** 展平到可达的叶子节点，仅用于「整组测速」。 */
+    fun leafNodes(group: ProxyGroup): List<ProxyNode> {
+        val result = LinkedHashMap<String, ProxyNode>()
+        val visited = mutableSetOf<String>()
+        fun walk(name: String, depth: Int) {
+            if (depth > 6) return
+            node(name)?.let { result[name] = it; return }
+            if (name in directiveMembers) return
+            val child = groupOf(name) ?: return
+            if (!visited.add(name)) return
+            child.members.forEach { walk(it, depth + 1) }
+        }
+        group.members.forEach { walk(it, 0) }
+        return result.values.toList()
+    }
+
+    /**
+     * 沿运行时选择把某个组解析到真正在跑的叶子节点，用于首页显示当前节点与延迟。
+     * [selections] 为「组名 → 该组当前直接成员」（内核视角的 live 选择）。
+     */
+    fun resolveLeaf(startGroup: String, selections: Map<String, String>): ProxyNode? {
+        var name = selections[startGroup]
+            ?: groupOf(startGroup)?.members?.firstOrNull()
+            ?: return null
+        repeat(8) {
+            node(name)?.let { return it }
+            val child = groupOf(name) ?: return null
+            name = selections[child.name] ?: child.members.firstOrNull() ?: return null
+        }
+        return null
+    }
 }

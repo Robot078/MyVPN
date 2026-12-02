@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ycr.myvpn.core.AppRepository
 import ycr.myvpn.core.AppState
+import ycr.myvpn.core.GroupMember
 import ycr.myvpn.core.Logs
 import ycr.myvpn.core.ParsedConfig
 import ycr.myvpn.core.ProxyGroup
@@ -110,7 +111,7 @@ fun NodesScreen(
         }
     }
     val group = groups.firstOrNull { it.name == groupName } ?: groups.firstOrNull()
-    val members = group?.let { config?.membersOf(it) }.orEmpty()
+    val members = group?.let { config?.members(it) }.orEmpty()
         .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
     val sorted = if (sortByLatency) {
         members.sortedWith(compareBy { latencies[it.name] ?: Int.MAX_VALUE })
@@ -123,26 +124,42 @@ fun NodesScreen(
     val appState by repository.state.collectAsState()
     val liveSelections by repository.liveSelections.collectAsState()
     val selected = group?.let { g ->
-        appState.selections[g.name]
+        appState.selections[g.name]?.takeIf { it in g.members }
             ?: liveSelections[g.name]?.takeIf { it in g.members }
             ?: g.members.firstOrNull().orEmpty()
     }
     val selectedNode = selected?.let { config?.node(it) }
     val detail = sheetNode ?: selectedNode
 
-    fun apply(node: ProxyNode) {
+    // Apply a direct member (leaf node or sub-group) to a manual group. The name is always
+    // a legal direct member of the group, so PUT /proxies/{group} is never rejected.
+    fun apply(memberName: String) {
         val current = group ?: return
         if (!current.isManual) return // url-test / fallback are auto-managed by the core
-        repository.setSelection(current.name, node.name)
-        Logs.i("proxy", "applied [${node.name}] to group [${current.name}]")
+        repository.setSelection(current.name, memberName)
+        Logs.i("proxy", "applied [$memberName] to group [${current.name}]")
         sheetNode = null
+    }
+
+    // Tap handling differs by member kind and group kind:
+    //  - manual group: tapping any member selects it (node or sub-group)
+    //  - auto group: tapping a node shows its detail; tapping a sub-group drills into it
+    fun onMemberTap(member: GroupMember) {
+        when (member) {
+            is GroupMember.SubGroup ->
+                if (group?.isManual == true) apply(member.name) else groupName = member.name
+            is GroupMember.Node ->
+                if (group?.isManual == true) apply(member.name) else sheetNode = member.node
+            is GroupMember.Directive ->
+                if (group?.isManual == true) apply(member.name)
+        }
     }
 
     fun testGroup() {
         if (group == null || testing) return
         testing = true
         scope.launch {
-            repository.testNodes(group.members.mapNotNull { config?.node(it) })
+            repository.testNodes(config?.leafNodes(group).orEmpty())
             testing = false
         }
     }
@@ -181,24 +198,17 @@ fun NodesScreen(
                             onTest = ::testGroup,
                         )
                         MemberList(
-                            nodes = sorted,
+                            members = sorted,
                             selected = selected,
                             latencies = latencies,
                             wide = true,
-                            onSelect = { node ->
-                                if (group?.isManual == true) {
-                                    apply(node)
-                                    sheetNode = null
-                                } else {
-                                    sheetNode = node
-                                }
-                            },
+                            onSelect = ::onMemberTap,
                             onDetails = { node -> sheetNode = node },
                         )
                     }
                 }
                 Column(Modifier.width(320.dp).fillMaxHeight()) {
-                    DetailPane(group, detail, latencies, canApply = group?.isManual == true, onApply = { detail?.let(::apply) }, onTest = { detail?.let { node -> scope.launch { repository.testNode(node) } } })
+                    DetailPane(group, detail, latencies, canApply = group?.isManual == true, onApply = { detail?.let { apply(it.name) } }, onTest = { detail?.let { node -> scope.launch { repository.testNode(node) } } })
                 }
             }
         } else {
@@ -226,13 +236,11 @@ fun NodesScreen(
                     )
                     Box(Modifier.weight(1f)) {
                         MemberList(
-                            nodes = sorted,
+                            members = sorted,
                             selected = selected,
                             latencies = latencies,
                             wide = false,
-                            onSelect = { node ->
-                                if (group?.isManual == true) apply(node) else sheetNode = node
-                            },
+                            onSelect = ::onMemberTap,
                             onDetails = { node -> sheetNode = node },
                         )
                     }
@@ -329,7 +337,7 @@ fun NodesScreen(
                     latency = latencies[sheetNode?.name],
                     tested = sheetNode?.name?.let { latencies.containsKey(it) } == true,
                     canApply = group?.isManual == true,
-                    onApply = { sheetNode?.let(::apply) },
+                    onApply = { sheetNode?.let { apply(it.name) } },
                     onTest = {
                         scope.launch {
                             sheetNode?.let { repository.testNode(it) }
@@ -523,11 +531,11 @@ private fun MemberListHeader(
 
 @Composable
 private fun MemberList(
-    nodes: List<ProxyNode>,
+    members: List<GroupMember>,
     selected: String?,
     latencies: Map<String, Int?>,
     wide: Boolean,
-    onSelect: (ProxyNode) -> Unit,
+    onSelect: (GroupMember) -> Unit,
     onDetails: (ProxyNode) -> Unit,
 ) {
     LazyColumn(
@@ -537,75 +545,198 @@ private fun MemberList(
             .border(1.dp, Ycr.Line)
             .background(Color(0x05000000)),
     ) {
-        if (nodes.isEmpty()) {
+        if (members.isEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     Text("NO MATCHING NODES", color = Ycr.Faint, fontFamily = Mono, fontSize = 9.5.sp)
                 }
             }
         }
-        items(nodes, key = { it.name }) { node ->
-            val isSelected = node.name == selected
-            val tested = latencies.containsKey(node.name)
-            val latency = latencies[node.name]
-            val (level, color) = latencyLevel(latency)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
-                    .then(
-                        if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
-                        else Modifier.border(1.dp, Color.Transparent),
-                    )
-                    .clickable { onSelect(node) }
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CountryBadge(node.name, Modifier.size(30.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            node.name,
-                            color = Ycr.Ink,
-                            fontFamily = Mono,
-                            fontSize = if (wide) 11.5.sp else 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (isSelected) {
-                            Spacer(Modifier.width(6.dp))
-                            YcrChip("SELECTED", selected = true)
-                        }
-                    }
-                    Text(
-                        node.protocol,
-                        color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.5.sp,
-                        letterSpacing = 0.7.sp,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        if (!tested) "--" else nodeLatencyText(latency),
-                        color = if (!tested) Ycr.Faint else color,
-                        fontFamily = Mono,
-                        fontSize = 10.5.sp,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    LatencyBars(if (tested) level else 0, if (tested) color else Ycr.Faint)
-                }
-                Spacer(Modifier.width(6.dp))
-                YcrIconButton(
-                    Symbols.Info,
-                    onClick = { onDetails(node) },
-                    tint = Ycr.Faint,
+        items(members, key = { it.name }) { member ->
+            when (member) {
+                is GroupMember.Node -> NodeRow(
+                    node = member.node,
+                    isSelected = member.name == selected,
+                    latencies = latencies,
+                    wide = wide,
+                    onClick = { onSelect(member) },
+                    onDetails = { onDetails(member.node) },
+                )
+                is GroupMember.SubGroup -> SubGroupRow(
+                    group = member.group,
+                    isSelected = member.name == selected,
+                    onClick = { onSelect(member) },
+                )
+                is GroupMember.Directive -> DirectiveRow(
+                    name = member.name,
+                    isSelected = member.name == selected,
+                    onClick = { onSelect(member) },
                 )
             }
             DottedDivider()
         }
+    }
+}
+
+@Composable
+private fun NodeRow(
+    node: ProxyNode,
+    isSelected: Boolean,
+    latencies: Map<String, Int?>,
+    wide: Boolean,
+    onClick: () -> Unit,
+    onDetails: () -> Unit,
+) {
+    val tested = latencies.containsKey(node.name)
+    val latency = latencies[node.name]
+    val (level, color) = latencyLevel(latency)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .then(
+                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                else Modifier.border(1.dp, Color.Transparent),
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CountryBadge(node.name, Modifier.size(30.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    node.name,
+                    color = Ycr.Ink,
+                    fontFamily = Mono,
+                    fontSize = if (wide) 11.5.sp else 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isSelected) {
+                    Spacer(Modifier.width(6.dp))
+                    YcrChip("SELECTED", selected = true)
+                }
+            }
+            Text(
+                node.protocol,
+                color = Ycr.Faint,
+                fontFamily = Mono,
+                fontSize = 8.5.sp,
+                letterSpacing = 0.7.sp,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                if (!tested) "--" else nodeLatencyText(latency),
+                color = if (!tested) Ycr.Faint else color,
+                fontFamily = Mono,
+                fontSize = 10.5.sp,
+            )
+            Spacer(Modifier.height(3.dp))
+            LatencyBars(if (tested) level else 0, if (tested) color else Ycr.Faint)
+        }
+        Spacer(Modifier.width(6.dp))
+        YcrIconButton(
+            Symbols.Info,
+            onClick = onDetails,
+            tint = Ycr.Faint,
+        )
+    }
+}
+
+/** 子组成员行：点击进入该子组（auto 组）或选中它（manual 组）。 */
+@Composable
+private fun SubGroupRow(
+    group: ProxyGroup,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .then(
+                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                else Modifier.border(1.dp, Color.Transparent),
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(30.dp).background(Color(0x0800F5A0)).border(1.dp, Ycr.Line),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("⋮⋮", color = Ycr.Dim, fontFamily = Mono, fontSize = 11.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    group.name,
+                    color = Ycr.Ink,
+                    fontFamily = Mono,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isSelected) {
+                    Spacer(Modifier.width(6.dp))
+                    YcrChip("SELECTED", selected = true)
+                }
+            }
+            Text(
+                "${group.typeLabel} · ${group.members.size} MEMBERS",
+                color = Ycr.Faint,
+                fontFamily = Mono,
+                fontSize = 8.5.sp,
+                letterSpacing = 0.7.sp,
+            )
+        }
+        Text("›", color = Ycr.Dim, fontFamily = Mono, fontSize = 16.sp)
+    }
+}
+
+/** 指令成员行（DIRECT / REJECT 等），仅在 manual 组里可选。 */
+@Composable
+private fun DirectiveRow(
+    name: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .then(
+                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                else Modifier.border(1.dp, Color.Transparent),
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(30.dp).background(Color(0x08FFFFFF)).border(1.dp, Ycr.Line),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("#", color = Ycr.Faint, fontFamily = Mono, fontSize = 12.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            name,
+            color = Ycr.Dim,
+            fontFamily = Mono,
+            fontSize = 11.sp,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (isSelected) YcrChip("SELECTED", selected = true)
     }
 }
 

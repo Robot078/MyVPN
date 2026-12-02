@@ -8,7 +8,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,10 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okio.FileSystem
@@ -40,7 +40,12 @@ class AppRepository(
         prettyPrint = true
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val saveMutex = Mutex()
+    /**
+     * 状态持久化串行通道：每次状态变更把最新快照投递进来，由单个消费协程顺序写盘。
+     * CONFLATED 只保留最新快照，既保证写入顺序 = 状态产生顺序（不会出现旧快照覆盖新快照），
+     * 又能合并高频变更、减少写盘次数。
+     */
+    private val saveChannel = Channel<AppState>(Channel.CONFLATED)
     private val stateStore: StateStore = createStateStore()
 
     private val _state = MutableStateFlow(AppState())
@@ -63,6 +68,12 @@ class AppRepository(
 
     /** Set by the UI: TCP handshake or Clash API delay, depending on the user's setting. */
     var latencyTester: (suspend (ProxyNode) -> Int?)? = null
+
+    /** Set by the UI：把某个策略组的选择下发到内核（仅连接时生效）。 */
+    var nodeSelector: (suspend (group: String, member: String) -> Unit)? = null
+
+    /** 当前正在下发的选择任务；每次新选择都会取消上一个，保证只有最新选择真正生效。 */
+    private var selectJob: Job? = null
 
     suspend fun start() {
         if (started) return
@@ -98,6 +109,7 @@ class AppRepository(
             }
             Logs.i("app", "state loaded · ${repaired.feeds.size} feeds / ${parsed.size} configs")
         }
+        scope.launch { saveLoop() }
         scope.launch { autoUpdateLoop() }
     }
 
@@ -255,6 +267,10 @@ class AppRepository(
         updateState { it.copy(selections = it.selections + (group to member)) }
         _liveSelections.update { it + (group to member) }
         Logs.i("proxy", "group [$group] → $member")
+        // 取消上一次尚未完成的下发，只让最新选择生效，避免用户快速连点时旧请求乱序覆盖。
+        selectJob?.cancel()
+        val selector = nodeSelector ?: return
+        selectJob = scope.launch { runCatching { selector(group, member) } }
     }
 
     fun setLiveSelections(selections: Map<String, String>) {
@@ -383,9 +399,14 @@ class AppRepository(
 
     private fun updateState(transform: (AppState) -> AppState) {
         _state.update(transform)
-        val snapshot = _state.value
-        scope.launch {
-            saveMutex.withLock { runCatching { stateStore.write(json.encodeToString(snapshot)) } }
+        saveChannel.trySend(_state.value)
+    }
+
+    /** 单消费者：顺序把快照写盘，保证后到的状态不会被先前的旧快照覆盖。 */
+    private suspend fun saveLoop() {
+        for (snapshot in saveChannel) {
+            runCatching { stateStore.write(json.encodeToString(snapshot)) }
+                .onFailure { Logs.e("store", "state save failed: ${it.message}") }
         }
     }
 

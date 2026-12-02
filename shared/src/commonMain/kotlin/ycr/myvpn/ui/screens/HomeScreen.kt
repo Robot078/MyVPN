@@ -84,12 +84,11 @@ fun HomeScreen(
         ?: config?.groups?.firstOrNull()
     val appState by repository.state.collectAsState()
     val liveSelections by repository.liveSelections.collectAsState()
-    val selected = mainGroup?.let { g ->
-        appState.selections[g.name]
-            ?: liveSelections[g.name]?.takeIf { it in g.members }
-            ?: g.members.firstOrNull().orEmpty()
-    }.orEmpty()
-    val node = selected.takeIf { it.isNotEmpty() }?.let { config?.node(it) }
+    // 首页显示主组当前真正在跑的叶子节点：合并用户手动选择与内核 live 选择，沿组链追到叶子。
+    val node = mainGroup?.let { g ->
+        val selections = liveSelections + appState.selections
+        config?.resolveLeaf(g.name, selections)
+    }
     val ping = node?.let { latencies[it.name] }
     val pingTested = node?.name?.let { latencies.containsKey(it) } == true
 

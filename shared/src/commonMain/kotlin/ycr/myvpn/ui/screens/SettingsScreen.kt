@@ -59,6 +59,7 @@ fun SettingsScreen(
     onOpenLogs: () -> Unit,
     onOpenPerApp: () -> Unit,
     onSystemProxy: (Boolean) -> Unit,
+    onModeChange: (Boolean) -> Unit,
     onDnsLevelChange: (Int) -> Unit,
     onSniffDomainsChange: (Boolean) -> Unit,
 ) {
@@ -174,7 +175,7 @@ fun SettingsScreen(
                         Segmented(
                             options = listOf("GEO-RULE" to null, "GLOBAL" to null),
                             selectedIndex = if (state.mode == "rule") 0 else 1,
-                            onSelect = { repository.setMode(it == 0) },
+                            onSelect = { onModeChange(it == 0) },
                             modifier = Modifier.width(146.dp),
                             compact = true,
                         )

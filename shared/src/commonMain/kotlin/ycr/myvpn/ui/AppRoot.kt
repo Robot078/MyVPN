@@ -79,21 +79,24 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
         TunnelState.CONNECTING -> TunnelStatus.CONNECTING
         else -> TunnelStatus.DISCONNECTED
     }
-    var connectedAt by remember { mutableLongStateOf(0L) }
+    // Connection start time comes from the backend so it survives activity recreation /
+    // re-entering the screen instead of resetting to now.
+    val connectedSince by backend.connectedSince.collectAsState()
     var clockNow by remember { mutableLongStateOf(nowMillis()) }
     LaunchedEffect(status) {
         if (status == TunnelStatus.CONNECTED) {
-            connectedAt = nowMillis()
             while (true) {
                 clockNow = nowMillis()
                 delay(1000.milliseconds)
             }
         }
     }
-    val uptime = if (status == TunnelStatus.CONNECTED) {
-        durationText(((clockNow - connectedAt) / 1000).coerceAtLeast(0))
-    } else {
-        "--:--:--"
+    val uptime = connectedSince.let { since ->
+        if (status == TunnelStatus.CONNECTED && since != null) {
+            durationText(((clockNow - since) / 1000).coerceAtLeast(0))
+        } else {
+            "--:--:--"
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -233,11 +236,6 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
         }
     }
 
-    LaunchedEffect(status, state.selections) {
-        if (status == TunnelStatus.CONNECTED) {
-            state.selections.forEach { (group, member) -> backend.selectNode(group, member) }
-        }
-    }
     LaunchedEffect(status, state.latencyMethod) {
         repository.latencyTester = { node ->
             if (state.latencyMethod == "clash" && status == TunnelStatus.CONNECTED) {
@@ -245,6 +243,14 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
             } else {
                 tcpPing(node.server, node.port)
             }
+        }
+    }
+    LaunchedEffect(status) {
+        // 仅在已连接时把选择下发到内核；未连接时下发无意义（选择已存进 state，连接时重放）。
+        repository.nodeSelector = if (status == TunnelStatus.CONNECTED) {
+            { group, member -> backend.selectNode(group, member) }
+        } else {
+            null
         }
     }
 
@@ -350,6 +356,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                                     onOpenLogs = { nav.navigate("logs") },
                                     onOpenPerApp = { nav.navigate("perapp") },
                                     onSystemProxy = onSystemProxy,
+                                    onModeChange = onModeChange,
                                     onDnsLevelChange = onDnsLevelChange,
                                     onSniffDomainsChange = onSniffDomainsChange,
                                 )

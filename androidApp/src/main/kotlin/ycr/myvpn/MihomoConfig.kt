@@ -4,6 +4,7 @@ import org.yaml.snakeyaml.DumperOptions
 import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.constructor.SafeConstructor
+import ycr.myvpn.core.ClashConfigParser
 import ycr.myvpn.core.Logs
 
 /** Builds the mihomo config used by the Android core process. */
@@ -48,11 +49,8 @@ object MihomoConfig {
         map["external-controller"] = "127.0.0.1:$apiPort"
         map["secret"] = secret
 
-        val groups = map["proxy-groups"] as? List<*>
-        val mainGroup = groups?.mapNotNull { group ->
-            (group as? Map<*, *>)?.takeIf { it["type"].toString().equals("select", true) }
-                ?.get("name") as? String
-        }?.firstOrNull()
+        // 复用 UI 侧的解析器挑主策略组，和展示 / GLOBAL 回放口径一致，避免 DNS 绑到错误的组。
+        val mainGroup = ClashConfigParser.parse(raw).mainGroup
 
         // mihomo owns the TUN (see YcrVpnService) and hijacks DNS itself.
         // Level 1: subscription as-is; 2: CN via subscription / foreign via node;
@@ -61,7 +59,6 @@ object MihomoConfig {
         // Browsers may resolve on their own (secure DNS) and connect by IP;
         // sniffing recovers the domain so domain-based groups still match.
         map["sniffer"] = buildSniffer(map["sniffer"], sniffDomains)
-        map["profile"] = buildProfile(map["profile"])
 
         val rules = (map["rules"] as? List<*>)?.map { it.toString() }?.toMutableList()
             ?: mutableListOf()
@@ -96,18 +93,6 @@ object MihomoConfig {
         return sniffer
     }
 
-    /**
-     * mihomo 默认把用户在各策略组里点选的节点写进 cache.db，下次启动时覆盖订阅自带的
-     * 默认值；订阅换掉节点后，旧选择可能指向已失效的节点，整组域名（如 www.google.com）
-     * 就会一直打不开。App 只重放用户显式保存的选择，其余组必须回到订阅默认，所以关掉持久化。
-     */
-    private fun buildProfile(raw: Any?): Map<String, Any?> {
-        val profile = LinkedHashMap<String, Any?>()
-        (raw as? Map<*, *>)?.forEach { (key, value) -> if (key is String) profile[key] = value }
-        profile["store-selected"] = false
-        return profile
-    }
-
     private fun buildDns(raw: Any?, mainGroup: String?, level: Int): Map<String, Any?> {
         val dns = LinkedHashMap<String, Any?>()
         (raw as? Map<*, *>)?.forEach { (key, value) -> if (key is String) dns[key] = value }
@@ -121,33 +106,52 @@ object MihomoConfig {
             dns["enable"] = true
         }
         if (level <= 1) return dns // 完全跟随订阅，不做任何改动
-        // Node server domains must resolve without the proxy, otherwise resolving the
-        // proxy's own DoH upstreams would depend on the proxy.
-        if (dns["proxy-server-nameserver"] == null) {
+
+        // 打破 DNS 自举死锁：解析「代理节点的服务器域名」必须直连、不经节点，否则
+        //「解析节点域名」依赖「连上节点」、而连节点又要先解析它的域名，互相等待。mihomo
+        // 为此提供了 proxy-server-nameserver（专门直连解析节点域名）这一例外通道，但订阅
+        // 常把它设成 udp://127.0.0.1:xxxx（指向内核自己 → 又绕回节点）而使例外失效。只有在
+        // 它缺失或被设成这种自指值时才覆盖为可直连的公共 DNS，否则尊重订阅自己的配置。
+        if (isSelfReferential(dns["proxy-server-nameserver"])) {
             dns["proxy-server-nameserver"] = listOf("223.5.5.5", "119.29.29.29")
         }
+        // 同理 default-nameserver 是最底层 bootstrap（解析其他 DoH 服务器的域名），按 mihomo
+        // 规范必须是纯 IP、直连；缺失时补一个公共 IP，使 nameserver 里的 DoH 域名能被解析出来。
+        if ((dns["default-nameserver"] as? List<*>).isNullOrEmpty()) {
+            dns["default-nameserver"] = listOf("223.5.5.5", "119.29.29.29")
+        }
+
         if (level >= 3 && mainGroup != null) {
-            // 全部走节点：所有域名由节点的上游解析。
-            dns["nameserver"] = listOf(
-                "https://dns.cloudflare.com/dns-query#$mainGroup",
-                "https://dns.google/dns-query#$mainGroup",
-            )
+            // 全部走节点：给订阅自己的 nameserver 加上 #组，让普通域名经节点解析（不改服务器，
+            // 避免写死 IP）。节点域名的解析已由上面的 proxy-server-nameserver 直连兜底，不会死锁。
+            dns["nameserver"] = viaGroup(dns["nameserver"], mainGroup)
             dns.remove("fallback")
             dns.remove("fallback-filter")
             return dns
         }
         // 级别 2：国内走订阅 nameserver；订阅自带的 fallback（国外 DoH）经代理查询，
         // 否则直连会超时，fallback 形同失效。
-        val fallback = (dns["fallback"] as? List<*>)
+        val fallback = viaGroup(dns["fallback"], mainGroup)
+        if (!fallback.isNullOrEmpty()) dns["fallback"] = fallback
+        return dns
+    }
+
+    /** 给一组 DoH/DoT nameserver 追加 `#组`，使其经该策略组解析；非 URL 形式或已带 # 的保持原样。 */
+    private fun viaGroup(raw: Any?, group: String?): List<String>? =
+        (raw as? List<*>)
             ?.mapNotNull { it as? String }
             ?.map { server ->
-                if (mainGroup != null && server.contains("://") && !server.contains('#')) {
-                    "$server#$mainGroup"
+                if (group != null && server.contains("://") && !server.contains('#')) {
+                    "$server#$group"
                 } else {
                     server
                 }
             }
-        if (!fallback.isNullOrEmpty()) dns["fallback"] = fallback
-        return dns
+
+    /** proxy-server-nameserver 是否缺失或自指（指向 127.0.0.1 / localhost → 绕回内核自己）。 */
+    private fun isSelfReferential(raw: Any?): Boolean {
+        val list = (raw as? List<*>)?.mapNotNull { it as? String }
+        if (list.isNullOrEmpty()) return true
+        return list.any { it.contains("127.0.0.1") || it.contains("::1") || it.contains("localhost") }
     }
 }

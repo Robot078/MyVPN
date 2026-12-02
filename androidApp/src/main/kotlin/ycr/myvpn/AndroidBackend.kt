@@ -28,6 +28,8 @@ class AndroidBackend(private val context: Context) : AppBackend {
 
     override val tunnelState: StateFlow<TunnelState> = AndroidTunnel.state
 
+    override val connectedSince: StateFlow<Long?> = AndroidTunnel.connectedSince
+
     override suspend fun connect(
         feed: FeedState,
         rawConfig: String,
