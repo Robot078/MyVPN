@@ -21,6 +21,7 @@ import ycr.myvpn.platform.AppPaths
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.ServerSocket
+import java.net.URI
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
@@ -98,7 +99,6 @@ class DesktopBackend : AppBackend {
                     process = builder.start()
                     waitForApi(15_000)
                     Logs.i("core", "mihomo online · api=127.0.0.1:$apiPort · mixed=127.0.0.1:$mixedPort · pid=${process?.pid()}")
-                    Unit
                 }
                 _tunnelState.value = TunnelState.CONNECTED
             }.onFailure {
@@ -344,7 +344,7 @@ class DesktopBackend : AppBackend {
                 error("mihomo exited during startup · check core.log")
             }
             val ok = runCatching {
-                val conn = URL("http://127.0.0.1:$apiPort/version").openConnection() as HttpURLConnection
+                val conn = URI.create("http://127.0.0.1:$apiPort/version").toURL().openConnection() as HttpURLConnection
                 conn.connectTimeout = 800
                 conn.readTimeout = 800
                 conn.setRequestProperty("Authorization", "Bearer $secret")
@@ -364,7 +364,7 @@ class DesktopBackend : AppBackend {
         body: String?,
         timeout: Int = 3000,
     ): Pair<Int, String> {
-        val conn = URL("http://127.0.0.1:$apiPort$path").openConnection() as HttpURLConnection
+        val conn = URI.create("http://127.0.0.1:$apiPort$path").toURL().openConnection() as HttpURLConnection
         conn.requestMethod = method
         conn.connectTimeout = timeout
         conn.readTimeout = timeout
@@ -447,8 +447,8 @@ private object WindowsProxy {
     private const val KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"
     private val isWindows: Boolean
         get() = System.getProperty("os.name").orEmpty().contains("Windows", ignoreCase = true)
-    private val backupFile: java.io.File
-        get() = java.io.File(java.io.File(AppPaths.dataDir.toString(), "core"), "proxy-backup.properties")
+    private val backupFile: File
+        get() = File(File(AppPaths.dataDir.toString(), "core"), "proxy-backup.properties")
 
     private var active = false
 

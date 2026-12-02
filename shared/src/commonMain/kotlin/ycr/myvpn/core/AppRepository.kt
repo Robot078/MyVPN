@@ -21,8 +21,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.Path
@@ -31,6 +29,7 @@ import ycr.myvpn.platform.AppPaths
 import ycr.myvpn.platform.createHttpClient
 import ycr.myvpn.platform.nowMillis
 import ycr.myvpn.platform.tcpPing
+import kotlin.time.Duration.Companion.milliseconds
 
 class AppRepository(
     private val http: HttpClient = createHttpClient(),
@@ -339,7 +338,7 @@ class AppRepository(
 
     private suspend fun autoUpdateLoop() {
         while (true) {
-            delay(15 * 60 * 1000L)
+            delay((15 * 60 * 1000L).milliseconds)
             val now = nowMillis()
             _state.value.feeds.forEach { feed ->
                 val interval = feed.intervalHours ?: return@forEach

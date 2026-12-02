@@ -2,10 +2,10 @@ package ycr.myvpn.platform
 
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 
 actual fun platformName(): String = "ANDROID"
 
@@ -24,7 +24,7 @@ actual fun installedApps(): List<InstalledApp> {
                 (info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
             val icon = runCatching {
                 val drawable = pm.getApplicationIcon(info)
-                val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(96, 96)
                 val canvas = Canvas(bitmap)
                 drawable.setBounds(0, 0, 96, 96)
                 drawable.draw(canvas)

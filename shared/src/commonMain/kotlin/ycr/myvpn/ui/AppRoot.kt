@@ -1,6 +1,5 @@
 package ycr.myvpn.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +40,6 @@ import ycr.myvpn.ui.components.ConnectionsDialog
 import ycr.myvpn.ui.components.HackingBackground
 import ycr.myvpn.ui.components.NavItem
 import ycr.myvpn.ui.components.RailNav
-import ycr.myvpn.ui.components.ScreenHeader
 import ycr.myvpn.ui.components.SideNav
 import ycr.myvpn.ui.components.durationText
 import ycr.myvpn.ui.screens.FeedsScreen
@@ -50,8 +48,8 @@ import ycr.myvpn.ui.screens.LogsScreen
 import ycr.myvpn.ui.screens.NodesScreen
 import ycr.myvpn.ui.screens.PerAppScreen
 import ycr.myvpn.ui.screens.SettingsScreen
-import ycr.myvpn.ui.theme.Ycr
 import ycr.myvpn.ui.theme.YcrTheme
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class TunnelStatus { DISCONNECTED, CONNECTING, CONNECTED }
 
@@ -85,7 +83,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
             connectedAt = nowMillis()
             while (true) {
                 clockNow = nowMillis()
-                delay(1000)
+                delay(1000.milliseconds)
             }
         }
     }
@@ -169,7 +167,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
             Logs.i("vpn", "restarting tunnel · settings changed")
             backend.setSystemProxy(false)
             backend.disconnect()
-            delay(900)
+            delay(900.milliseconds)
             establishTunnel(feed)
         }
     }

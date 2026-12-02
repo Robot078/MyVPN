@@ -3,8 +3,10 @@
 
   <g id="bg">  -> androidApp/src/main/res/drawable/ic_launcher_background.xml
   <g id="fg">  -> androidApp/src/main/res/drawable/ic_launcher_fg.xml
-  bg + fg      -> shared/src/commonMain/composeResources/drawable/ycr_app_icon.xml
   整图          -> desktopApp/icons/app-icon.png / .icns / .ico
+                   shared/src/commonMain/composeResources/drawable/ycr_app_icon.png
+                   （shared 用 PNG 而不是矢量 XML：Compose Resources 不在 Android res/ 下，
+                   矢量渐变需要 aapt 命名空间，IDE 会报 URI is not registered）
 
 依赖：resvg（brew install resvg）、Xcode 自带 iconutil、python3 + Pillow。
 用法：python3 design/icon/gen-icons.py
@@ -23,7 +25,7 @@ SOURCE = Path(__file__).resolve().parent / "app-icon.svg"
 
 BG_OUT = ROOT / "androidApp/src/main/res/drawable/ic_launcher_background.xml"
 FG_OUT = ROOT / "androidApp/src/main/res/drawable/ic_launcher_fg.xml"
-SHARED_OUT = ROOT / "shared/src/commonMain/composeResources/drawable/ycr_app_icon.xml"
+SHARED_PNG = ROOT / "shared/src/commonMain/composeResources/drawable/ycr_app_icon.png"
 ICON_DIR = ROOT / "desktopApp/icons"
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -188,6 +190,9 @@ def rasterize() -> None:
         image.save(png)
         print(f"  {png.relative_to(ROOT)}")
 
+        image.resize((512, 512), Image.LANCZOS).save(SHARED_PNG)
+        print(f"  {SHARED_PNG.relative_to(ROOT)}")
+
         iconset = Path(tmp) / "AppIcon.iconset"
         iconset.mkdir()
         for name, size in (("icon_16x16.png", 16), ("icon_16x16@2x.png", 32),
@@ -213,8 +218,7 @@ def main() -> None:
     print("生成矢量资源：")
     render_vector([bg], root, BG_OUT)
     render_vector([fg], root, FG_OUT)
-    render_vector([bg, fg], root, SHARED_OUT)
-    print("生成桌面端图标：")
+    print("生成桌面端 / shared 图标：")
     rasterize()
 
 

@@ -1,6 +1,5 @@
 package ycr.myvpn
 
-import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -50,7 +49,6 @@ internal object WinInetProxy {
         @JvmField var dwSize: Int = 0
         @JvmField var pszConnection: Pointer? = null
         @JvmField var dwOptionCount: Int = 0
-        @JvmField var dwOptionError: Int = 0
         @JvmField var pOptions: Pointer? = null
 
         init {

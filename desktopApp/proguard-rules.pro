@@ -20,8 +20,21 @@
 }
 -keep,includedescriptorclasses class ycr.myvpn.core.**$$serializer { *; }
 
-# SnakeYAML：解析配置时使用 SafeConstructor，但类加载路径需保留。
--keep class org.yaml.snakeyaml.** { *; }
+# SnakeYAML：保留用到的入口类及其签名依赖的节点/内省包（配置是 Map/List，不做 bean 反射）。
+-keep class org.yaml.snakeyaml.Yaml { *; }
+-keep class org.yaml.snakeyaml.DumperOptions { *; }
+-keep class org.yaml.snakeyaml.DumperOptions$* { *; }
+-keep class org.yaml.snakeyaml.LoaderOptions { *; }
+-keep class org.yaml.snakeyaml.TypeDescription { *; }
+-keep class org.yaml.snakeyaml.nodes.** { *; }
+-keep class org.yaml.snakeyaml.error.** { *; }
+-keep class org.yaml.snakeyaml.introspector.** { *; }
+-keep class org.yaml.snakeyaml.constructor.SafeConstructor { *; }
+-keep class org.yaml.snakeyaml.constructor.BaseConstructor { *; }
+-keep class org.yaml.snakeyaml.representer.Representer { *; }
+-keep class org.yaml.snakeyaml.representer.BaseRepresenter { *; }
+-keep class org.yaml.snakeyaml.representer.SafeRepresenter { *; }
+-keep class org.yaml.snakeyaml.resolver.Resolver { *; }
 -dontwarn org.yaml.snakeyaml.**
 
 # 保留可读的崩溃堆栈。

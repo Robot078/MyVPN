@@ -24,9 +24,7 @@ data class FeedState(
     val groupCount: Int = 0,
     val traffic: TrafficInfo? = null,
     val lastError: String? = null,
-) {
-    val isActive: Boolean get() = false
-}
+)
 
 @Serializable
 data class AppState(

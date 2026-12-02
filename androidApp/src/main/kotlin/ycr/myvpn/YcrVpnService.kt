@@ -1,5 +1,6 @@
 package ycr.myvpn
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,7 +25,9 @@ import java.io.File
 import java.io.FileDescriptor
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.time.Duration.Companion.milliseconds
 
+@SuppressLint("VpnServicePolicy")
 class YcrVpnService : VpnService() {
 
     companion object {
@@ -223,7 +226,7 @@ class YcrVpnService : VpnService() {
                 code == 200
             }.getOrDefault(false)
             if (ok) return
-            delay(250)
+            delay(250.milliseconds)
         }
         error("mihomo API timeout")
     }
