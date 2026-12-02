@@ -1,0 +1,52 @@
+<!--
+  YCR VPN 图标唯一真源。
+
+  字形：Material Symbols "Private Connectivity"（24x24，双层错位做色散）
+  风格：HUD / terminal 化 —— 网格、圆角双线外框、四角 L 括号、四向刻度与锚点
+
+  本文件被 design/icon/gen-icons.py 消费，产出：
+    bg 组 -> androidApp/src/main/res/drawable/ic_launcher_background.xml
+    fg 组 -> androidApp/src/main/res/drawable/ic_launcher_fg.xml
+    bg+fg -> shared/src/commonMain/composeResources/drawable/ycr_app_icon.xml（桌面窗口图标）
+    整图  -> desktopApp/icons/app-icon.png / .icns / .ico
+
+  约束：只用 <rect> <circle> <path> <g transform="translate() scale()"> 与 <radialGradient>，
+  其余写法生成脚本不支持。改完请重新运行脚本。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <defs>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="54" cy="54" r="60">
+      <stop offset="0" stop-color="#00f5a0" stop-opacity="0.15"/>
+      <stop offset="0.65" stop-color="#00f5a0" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#00f5a0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g id="bg">
+    <rect x="0" y="0" width="108" height="108" fill="#05080a"/>
+    <circle cx="54" cy="54" r="50" fill="url(#glow)"/>
+    <path d="M0,0 L0,108 M18,0 L18,108 M36,0 L36,108 M54,0 L54,108 M72,0 L72,108 M90,0 L90,108 M108,0 L108,108 M0,0 L108,0 M0,18 L108,18 M0,36 L108,36 M0,54 L108,54 M0,72 L108,72 M0,90 L108,90 M0,108 L108,108"
+          fill="none" stroke="#00f5a0" stroke-opacity="0.0784" stroke-width="0.7"/>
+    <path d="M14,8 L94,8 L100,14 L100,94 L94,100 L14,100 L8,94 L8,14 Z"
+          fill="none" stroke="#00f5a0" stroke-opacity="0.2196" stroke-width="0.8"/>
+    <path d="M8,20 L8,8 L20,8 M88,8 L100,8 L100,20 M8,88 L8,100 L20,100 M100,88 L100,100 L88,100"
+          fill="none" stroke="#00f5a0" stroke-opacity="0.4" stroke-width="1.2"/>
+  </g>
+
+  <g id="fg">
+    <g transform="translate(26.7,26.7) scale(2.4)">
+      <path d="M18.93,11c-0.49-3.39-3.4-6-6.93-6s-6.44,2.61-6.93,6H2v2h3.07c0.49,3.39,3.4,6,6.93,6s6.44-2.61,6.93-6H22v-2H18.93z M15,14.5c0,0.55-0.45,1-1,1h-4c-0.55,0-1-0.45-1-1v-3c0-0.55,0.45-1,1-1v-1c0-1.21,1.08-2.18,2.34-1.97C13.32,7.69,14,8.61,14,9.61v0.89c0.55,0,1,0.45,1,1V14.5z M12.75,13c0,0.41-0.34,0.75-0.75,0.75s-0.75-0.34-0.75-0.75c0-0.41,0.34-0.75,0.75-0.75S12.75,12.59,12.75,13z M13,9.5v1h-2v-1c0-0.55,0.45-1,1-1S13,8.95,13,9.5z"
+            fill="#41e6ff" fill-opacity="0.32"/>
+    </g>
+    <g transform="translate(25.2,25.2) scale(2.4)">
+      <path d="M18.93,11c-0.49-3.39-3.4-6-6.93-6s-6.44,2.61-6.93,6H2v2h3.07c0.49,3.39,3.4,6,6.93,6s6.44-2.61,6.93-6H22v-2H18.93z M15,14.5c0,0.55-0.45,1-1,1h-4c-0.55,0-1-0.45-1-1v-3c0-0.55,0.45-1,1-1v-1c0-1.21,1.08-2.18,2.34-1.97C13.32,7.69,14,8.61,14,9.61v0.89c0.55,0,1,0.45,1,1V14.5z M12.75,13c0,0.41-0.34,0.75-0.75,0.75s-0.75-0.34-0.75-0.75c0-0.41,0.34-0.75,0.75-0.75S12.75,12.59,12.75,13z M13,9.5v1h-2v-1c0-0.55,0.45-1,1-1S13,8.95,13,9.5z"
+            fill="#00f5a0"/>
+    </g>
+    <path d="M23,35 L23,23 L35,23 M73,23 L85,23 L85,35 M23,73 L23,85 L35,85 M85,73 L85,85 L73,85"
+          fill="none" stroke="#00f5a0" stroke-opacity="0.7" stroke-width="1.1"/>
+    <path d="M54,12 L54,17 M54,91 L54,96 M12,54 L17,54 M91,54 L96,54"
+          fill="none" stroke="#00f5a0" stroke-opacity="0.4" stroke-width="1"/>
+    <path d="M54,15.2a0.9,0.9 0 1,0 0.001,0z M54,92.8a0.9,0.9 0 1,0 0.001,0z M15.2,54a0.9,0.9 0 1,0 0.001,0z M92.8,54a0.9,0.9 0 1,0 0.001,0z"
+          fill="#00f5a0" fill-opacity="0.6"/>
+  </g>
+</svg>

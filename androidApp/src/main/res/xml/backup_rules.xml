@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup for Android 11 and below.
+  Back up settings (DataStore) and imported subscription YAML files only.
+  Core binaries/configs and logs can be recreated and are deliberately excluded.
+-->
+<full-backup-content>
+    <include domain="file" path="datastore/" />
+    <include domain="file" path="configs/" />
+</full-backup-content>
