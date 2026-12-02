@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ import ycr.myvpn.ui.components.ScreenHeader
 import ycr.myvpn.ui.components.Segmented
 import ycr.myvpn.ui.components.YcrButton
 import ycr.myvpn.ui.components.YcrIcon
+import ycr.myvpn.ui.components.YcrIconButton
 import ycr.myvpn.ui.components.YcrSwitch
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
@@ -251,22 +253,27 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
     ) {
         YcrIcon(Symbols.Search, Ycr.Faint, 14.dp)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text(
-                    "搜索应用 / SEARCH APP…",
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.5.sp,
-                )
-            }
-            BasicTextField(
-                state = state,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
-                cursorBrush = SolidColor(Ycr.Green),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        BasicTextField(
+            state = state,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
+            cursorBrush = SolidColor(Ycr.Green),
+            modifier = Modifier.weight(1f),
+            decorator = { inner ->
+                if (state.text.isEmpty()) {
+                    Text(
+                        "搜索应用 / SEARCH APP…",
+                        color = Ycr.Faint,
+                        fontFamily = Mono,
+                        fontSize = 9.5.sp,
+                    )
+                }
+                inner()
+            },
+        )
+        if (state.text.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            YcrIconButton(Symbols.Close, { state.clearText() }, tint = Ycr.Faint)
         }
     }
 }

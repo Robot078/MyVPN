@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Text
@@ -387,26 +388,27 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
     ) {
         YcrIcon(Symbols.Search, Ycr.Faint, 14.dp)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text(
-                    "搜索节点 / 分组 / 协议…",
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.5.sp,
-                )
-            }
-            BasicTextField(
-                state = state,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
-                cursorBrush = SolidColor(Ycr.Green),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (query.isNotEmpty()) {
+        BasicTextField(
+            state = state,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
+            cursorBrush = SolidColor(Ycr.Green),
+            modifier = Modifier.weight(1f),
+            decorator = { inner ->
+                if (state.text.isEmpty()) {
+                    Text(
+                        "搜索节点 / 分组 / 协议…",
+                        color = Ycr.Faint,
+                        fontFamily = Mono,
+                        fontSize = 9.5.sp,
+                    )
+                }
+                inner()
+            },
+        )
+        if (state.text.isNotEmpty()) {
             Spacer(Modifier.width(6.dp))
-            YcrIconButton(Symbols.Close, { onChange("") }, tint = Ycr.Faint)
+            YcrIconButton(Symbols.Close, { state.clearText() }, tint = Ycr.Faint)
         }
     }
 }

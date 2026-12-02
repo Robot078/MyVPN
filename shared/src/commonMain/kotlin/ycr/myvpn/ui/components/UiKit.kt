@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -888,9 +892,11 @@ fun DialogPanel(
     footer: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     Column(
         modifier
             .fillMaxWidth()
+            .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
             .background(Brush.verticalGradient(listOf(Color(0xFF0C1518), Color(0xFF070D0F))))
             .border(1.dp, if (danger) Color(0x66FF4D6D) else Ycr.LineStrong),
     ) {
@@ -953,22 +959,14 @@ fun HackField(
     Column(modifier) {
         Micro(label)
         Spacer(Modifier.height(6.dp))
-        Box(
+        Row(
             Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF040807))
-                .border(1.dp, if (value.isNotEmpty()) Ycr.LineStrong else Ycr.Line)
+                .border(1.dp, if (state.text.isNotEmpty()) Ycr.LineStrong else Ycr.Line)
                 .padding(horizontal = 10.dp, vertical = 10.dp),
-            contentAlignment = Alignment.CenterStart,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (value.isEmpty()) {
-                Text(
-                    placeholder,
-                    style = TextStyle(color = Ycr.Faint, fontFamily = Mono, fontSize = 10.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             BasicTextField(
                 state = state,
                 lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
@@ -978,8 +976,23 @@ fun HackField(
                     fontSize = 10.sp,
                 ),
                 cursorBrush = SolidColor(Ycr.Green),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
+                decorator = { inner ->
+                    if (state.text.isEmpty()) {
+                        Text(
+                            placeholder,
+                            style = TextStyle(color = Ycr.Faint, fontFamily = Mono, fontSize = 10.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                },
             )
+            if (state.text.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                YcrIconButton(Symbols.Close, { state.clearText() }, tint = Ycr.Faint)
+            }
         }
     }
 }
