@@ -43,7 +43,6 @@ data class AppState(
     val systemProxy: Boolean = true,
     val perAppMode: String = "allow",
     val perAppPackages: List<String> = emptyList(),
-    val defaultIntervalHours: Int = 5,
 )
 
 data class ProxyNode(

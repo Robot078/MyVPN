@@ -1,5 +1,6 @@
 package ycr.myvpn.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -94,6 +97,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
     }
 
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val trafficMonitor = remember { TrafficMonitor(backend, scope) }
     val traffic by trafficMonitor.stats.collectAsState()
     val trafficHistory by trafficMonitor.history.collectAsState()
@@ -261,7 +265,14 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
 
     YcrTheme {
         HackingBackground {
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { focusManager.clearFocus() })
+                    }
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
                 val mode = when {
                     maxWidth >= 900.dp -> LayoutMode.Sidebar
                     maxWidth >= 640.dp && maxWidth > maxHeight -> LayoutMode.Rail

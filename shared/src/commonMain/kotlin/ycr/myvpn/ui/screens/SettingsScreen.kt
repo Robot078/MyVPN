@@ -48,18 +48,8 @@ import ycr.myvpn.ui.components.YcrButton
 import ycr.myvpn.ui.components.YcrChip
 import ycr.myvpn.ui.components.YcrIcon
 import ycr.myvpn.ui.components.YcrSwitch
-import ycr.myvpn.ui.components.intervalLabel
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
-
-private val intervalOptions: List<Pair<Int?, String>> = listOf(
-    null to "不自动更新",
-    1 to "每 1 小时",
-    2 to "每 2 小时",
-    5 to "每 5 小时",
-    24 to "每 1 天",
-    168 to "每 1 周",
-)
 
 @Composable
 fun SettingsScreen(
@@ -73,7 +63,6 @@ fun SettingsScreen(
     onSniffDomainsChange: (Boolean) -> Unit,
 ) {
     val platform = platformName()
-    var showInterval by remember { mutableStateOf(false) }
     var showLogLevel by remember { mutableStateOf(false) }
     var showLatencyMethod by remember { mutableStateOf(false) }
     var showDnsLevel by remember { mutableStateOf(false) }
@@ -125,7 +114,7 @@ fun SettingsScreen(
                             right = {
                                 Text(
                                     "${state.perAppPackages.size} APPS",
-                                    color = Ycr.Faint,
+                                    color = Ycr.Green,
                                     fontFamily = Mono,
                                     fontSize = 9.5.sp,
                                 )
@@ -227,26 +216,6 @@ fun SettingsScreen(
                     )
                 }
 
-                SectionLabel("订阅 // FEEDS")
-                SettingCard {
-                    SettingRow(
-                        Symbols.Refresh,
-                        "默认更新周期",
-                        "新导入订阅的默认值",
-                        onClick = { showInterval = true },
-                        right = {
-                            Text(
-                                intervalLabel(state.defaultIntervalHours),
-                                color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
-                        },
-                    )
-                }
-
                 SectionLabel("日志 // LOGS")
                 SettingCard {
                     SettingRow(
@@ -291,44 +260,6 @@ fun SettingsScreen(
                     fontSize = 8.5.sp,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-            }
-        }
-    }
-
-    if (showInterval) {
-        OverlayScrim(onDismiss = { showInterval = false }) {
-            DialogPanel(
-                title = "UPDATE INTERVAL // 默认周期",
-                onClose = { showInterval = false },
-                modifier = Modifier.widthIn(max = 350.dp),
-                footer = {
-                    Row(Modifier.fillMaxWidth().padding(14.dp)) {
-                        YcrButton(
-                            "关闭",
-                            { showInterval = false },
-                            kind = ButtonKind.Primary,
-                            icon = Symbols.Check,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                },
-            ) {
-                var selected by remember { mutableStateOf<Int?>(state.defaultIntervalHours) }
-                Column(
-                    Modifier.fillMaxWidth().background(Color(0xFF050A0B)).border(1.dp, Ycr.Line).padding(horizontal = 10.dp),
-                ) {
-                    intervalOptions.forEach { (hours, label) ->
-                        OptionRow(
-                            label = label,
-                            meta = if (hours == null) "OFF" else intervalLabel(hours),
-                            selected = selected == hours,
-                            onClick = {
-                                selected = hours
-                                repository.setDefaultInterval(hours)
-                            },
-                        )
-                    }
-                }
             }
         }
     }

@@ -30,6 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -365,6 +369,13 @@ private fun EmptyNodes(onOpenFeeds: () -> Unit) {
 
 @Composable
 private fun SearchBar(query: String, onChange: (String) -> Unit) {
+    val state = rememberTextFieldState(query)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { if (it != query) onChange(it) }
+    }
+    LaunchedEffect(query) {
+        if (query != state.text.toString()) state.setTextAndPlaceCursorAtEnd(query)
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -386,9 +397,8 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
                 )
             }
             BasicTextField(
-                value = query,
-                onValueChange = onChange,
-                singleLine = true,
+                state = state,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
                 cursorBrush = SolidColor(Ycr.Green),
                 modifier = Modifier.fillMaxWidth(),

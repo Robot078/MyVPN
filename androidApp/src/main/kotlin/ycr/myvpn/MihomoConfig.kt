@@ -61,6 +61,7 @@ object MihomoConfig {
         // Browsers may resolve on their own (secure DNS) and connect by IP;
         // sniffing recovers the domain so domain-based groups still match.
         map["sniffer"] = buildSniffer(map["sniffer"], sniffDomains)
+        map["profile"] = buildProfile(map["profile"])
 
         val rules = (map["rules"] as? List<*>)?.map { it.toString() }?.toMutableList()
             ?: mutableListOf()
@@ -93,6 +94,18 @@ object MihomoConfig {
             )
         }
         return sniffer
+    }
+
+    /**
+     * mihomo 默认把用户在各策略组里点选的节点写进 cache.db，下次启动时覆盖订阅自带的
+     * 默认值；订阅换掉节点后，旧选择可能指向已失效的节点，整组域名（如 www.google.com）
+     * 就会一直打不开。App 只重放用户显式保存的选择，其余组必须回到订阅默认，所以关掉持久化。
+     */
+    private fun buildProfile(raw: Any?): Map<String, Any?> {
+        val profile = LinkedHashMap<String, Any?>()
+        (raw as? Map<*, *>)?.forEach { (key, value) -> if (key is String) profile[key] = value }
+        profile["store-selected"] = false
+        return profile
     }
 
     private fun buildDns(raw: Any?, mainGroup: String?, level: Int): Map<String, Any?> {

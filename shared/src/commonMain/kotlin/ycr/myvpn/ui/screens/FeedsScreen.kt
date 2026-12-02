@@ -574,7 +574,7 @@ private fun AddFeedDialog(
 ) {
     var url by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
-    var interval by rememberSaveable { mutableStateOf<Int?>(5) }
+    var interval by rememberSaveable { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 

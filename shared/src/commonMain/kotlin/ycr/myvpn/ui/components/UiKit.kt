@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,15 +20,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,13 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import ycr.myvpn.core.ProxyNode
 import ycr.myvpn.core.TrafficSample
+import ycr.myvpn.platform.formatClock
+import ycr.myvpn.platform.nowMillis
 import ycr.myvpn.ui.Symbols
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
-import ycr.myvpn.platform.formatClock
-import ycr.myvpn.platform.nowMillis
 import kotlin.math.roundToInt
 
 /* ------------------------------------------------------------------ */
@@ -941,6 +943,13 @@ fun HackField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
 ) {
+    val state = rememberTextFieldState(value)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { if (it != value) onValueChange(it) }
+    }
+    LaunchedEffect(value) {
+        if (value != state.text.toString()) state.setTextAndPlaceCursorAtEnd(value)
+    }
     Column(modifier) {
         Micro(label)
         Spacer(Modifier.height(6.dp))
@@ -950,21 +959,19 @@ fun HackField(
                 .background(Color(0xFF040807))
                 .border(1.dp, if (value.isNotEmpty()) Ycr.LineStrong else Ycr.Line)
                 .padding(horizontal = 10.dp, vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isEmpty()) {
                 Text(
                     placeholder,
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 10.sp,
+                    style = TextStyle(color = Ycr.Faint, fontFamily = Mono, fontSize = 10.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
+                state = state,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
                 textStyle = TextStyle(
                     color = Ycr.Ink,
                     fontFamily = Mono,

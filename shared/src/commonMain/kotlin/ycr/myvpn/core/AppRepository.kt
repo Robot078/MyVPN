@@ -112,7 +112,7 @@ class AppRepository(
     suspend fun importFeed(
         url: String,
         name: String = "",
-        intervalHours: Int? = 5,
+        intervalHours: Int? = null,
     ): Result<FeedState> = withContext(Dispatchers.IO) {
         _busy.value = "import"
         runCatching {
@@ -288,10 +288,6 @@ class AppRepository(
         val clamped = level.coerceIn(1, 3)
         updateState { it.copy(dnsLevel = clamped) }
         Logs.i("dns", "DNS level → $clamped")
-    }
-
-    fun setDefaultInterval(hours: Int?) {
-        updateState { it.copy(defaultIntervalHours = hours ?: 0) }
     }
 
     fun setPerApp(mode: String, packages: List<String>) {

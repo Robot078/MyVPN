@@ -255,6 +255,7 @@ class DesktopBackend : AppBackend {
         }?.firstOrNull()
         map["dns"] = buildDns(map["dns"], mainGroup, dnsLevel)
         map["sniffer"] = buildSniffer(map["sniffer"], sniffDomains)
+        map["profile"] = buildProfile(map["profile"])
 
         val rules = map["rules"] as? List<*>
         if (rules.isNullOrEmpty() && mainGroup != null) {
@@ -289,6 +290,18 @@ class DesktopBackend : AppBackend {
             )
         }
         return sniffer
+    }
+
+    /**
+     * 与 Android 端一致：mihomo 默认把各策略组的点选结果持久化到 cache.db，下次启动会
+     * 覆盖订阅默认值；旧选择指向已失效节点时，整组域名（如 www.google.com）会一直打不开。
+     * App 只重放用户显式保存的选择，其余组回到订阅默认，所以关掉持久化。
+     */
+    private fun buildProfile(raw: Any?): Map<String, Any?> {
+        val profile = LinkedHashMap<String, Any?>()
+        (raw as? Map<*, *>)?.forEach { (key, value) -> if (key is String) profile[key] = value }
+        profile["store-selected"] = false
+        return profile
     }
 
     private fun buildDns(raw: Any?, mainGroup: String?, level: Int): Map<String, Any?> {
