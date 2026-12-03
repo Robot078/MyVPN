@@ -32,12 +32,14 @@ data class AppState(
     val activeFeedId: String? = null,
     val mode: String = "rule",
     val selections: Map<String, String> = emptyMap(),
+    /** 用户手动选过的主策略组（feedId → 组名）；有记录则作节点页默认入口，不再 pickMain。 */
+    val activeGroups: Map<String, String> = emptyMap(),
     val logLevel: String = "INFO",
     val latencyMethod: String = "tcp",
     val autoConnect: Boolean = false,
     val allowLan: Boolean = false,
-    /** DNS 解析策略：1=完全跟随订阅；2=国内订阅/国外节点；3=全部走节点。 */
-    val dnsLevel: Int = 2,
+    /** DNS 覆写：关闭时完全跟随订阅（默认、安全）；开启则用自定义 DNS 覆盖订阅。 */
+    val dnsOverride: DnsOverride = DnsOverride(),
     /** 从 TLS SNI / HTTP Host 恢复域名，让分组规则对自解析（DoH）流量也生效。 */
     val sniffDomains: Boolean = true,
     val systemProxy: Boolean = true,

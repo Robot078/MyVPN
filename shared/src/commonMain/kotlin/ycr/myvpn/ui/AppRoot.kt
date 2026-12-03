@@ -46,6 +46,7 @@ import ycr.myvpn.ui.components.RailNav
 import ycr.myvpn.ui.components.SideNav
 import ycr.myvpn.ui.components.durationText
 import ycr.myvpn.ui.screens.FeedsScreen
+import ycr.myvpn.ui.screens.DnsOverrideScreen
 import ycr.myvpn.ui.screens.HomeScreen
 import ycr.myvpn.ui.screens.LogsScreen
 import ycr.myvpn.ui.screens.NodesScreen
@@ -68,7 +69,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
-    val activeRoute = if (route == "perapp") "settings" else route
+    val activeRoute = if (route == "perapp" || route == "dns") "settings" else route
 
     // The UI mirrors the platform service state instead of keeping its own copy:
     // an activity recreation used to reset this to DISCONNECTED while the VPN
@@ -129,7 +130,7 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                 perAppMode = current.perAppMode,
                 perAppPackages = current.perAppPackages,
                 allowLan = current.allowLan,
-                dnsLevel = current.dnsLevel,
+                dns = current.dnsOverride,
                 sniffDomains = current.sniffDomains,
                 logLevel = current.logLevel,
             )
@@ -206,8 +207,8 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
         }
     }
 
-    val onDnsLevelChange: (Int) -> Unit = { level ->
-        repository.setDnsLevel(level)
+    val onDnsOverrideChange: (ycr.myvpn.core.DnsOverride) -> Unit = { dns ->
+        repository.setDnsOverride(dns)
         if (status == TunnelStatus.CONNECTED || status == TunnelStatus.CONNECTING) {
             activeFeed?.let { restartTunnel(it) }
         }
@@ -355,9 +356,9 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                                     wide = mode == LayoutMode.Sidebar,
                                     onOpenLogs = { nav.navigate("logs") },
                                     onOpenPerApp = { nav.navigate("perapp") },
+                                    onOpenDns = { nav.navigate("dns") },
                                     onSystemProxy = onSystemProxy,
                                     onModeChange = onModeChange,
-                                    onDnsLevelChange = onDnsLevelChange,
                                     onSniffDomainsChange = onSniffDomainsChange,
                                 )
                             }
@@ -365,6 +366,14 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                                 PerAppScreen(
                                     state = state,
                                     onSave = onSavePerApp,
+                                    onBack = { nav.popBackStack() },
+                                    wide = mode == LayoutMode.Sidebar,
+                                )
+                            }
+                            composable("dns") {
+                                DnsOverrideScreen(
+                                    dns = state.dnsOverride,
+                                    onSave = onDnsOverrideChange,
                                     onBack = { nav.popBackStack() },
                                     wide = mode == LayoutMode.Sidebar,
                                 )

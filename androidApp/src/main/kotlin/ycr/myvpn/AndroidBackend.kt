@@ -10,6 +10,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import ycr.myvpn.core.AppBackend
 import ycr.myvpn.core.ClashApi
 import ycr.myvpn.core.ConnectionInfo
+import ycr.myvpn.core.DnsOverride
 import ycr.myvpn.core.FeedState
 import ycr.myvpn.core.Logs
 import ycr.myvpn.core.TrafficSnapshot
@@ -37,7 +38,7 @@ class AndroidBackend(private val context: Context) : AppBackend {
         perAppMode: String,
         perAppPackages: List<String>,
         allowLan: Boolean,
-        dnsLevel: Int,
+        dns: DnsOverride,
         sniffDomains: Boolean,
         logLevel: String,
     ): Result<Unit> = withContext(Dispatchers.IO) {
@@ -54,7 +55,7 @@ class AndroidBackend(private val context: Context) : AppBackend {
             AndroidTunnel.secret = secret
             AndroidTunnel.lastError = null
 
-            val config = MihomoConfig.build(rawConfig, mode, mixedPort, apiPort, secret, allowLan, logLevel, dnsLevel, sniffDomains)
+            val config = MihomoConfig.build(rawConfig, mode, mixedPort, apiPort, secret, allowLan, logLevel, dns, sniffDomains)
             val configFile = File(coreDir, "config.yaml").apply { writeText(config) }
 
             Logs.i(

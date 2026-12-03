@@ -80,10 +80,12 @@ fun HomeScreen(
     onOpenConnections: () -> Unit,
     onModeChange: (Boolean) -> Unit,
 ) {
-    val mainGroup = config?.groups?.firstOrNull { it.name == config.mainGroup }
-        ?: config?.groups?.firstOrNull()
     val appState by repository.state.collectAsState()
     val liveSelections by repository.liveSelections.collectAsState()
+    // 主组与节点页口径一致：优先用户上次手动选过的主组，否则解析器挑的 mainGroup。
+    val mainGroupName = repository.effectiveMainGroup(appState.activeFeedId)
+    val mainGroup = config?.groups?.firstOrNull { it.name == mainGroupName }
+        ?: config?.groups?.firstOrNull()
     // 首页显示主组当前真正在跑的叶子节点：合并用户手动选择与内核 live 选择，沿组链追到叶子。
     val node = mainGroup?.let { g ->
         val selections = liveSelections + appState.selections
@@ -469,7 +471,7 @@ private fun TrafficPanel(
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Ycr.LineFaint))
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "以上为本次隧道会话的实时数据，与订阅流量额度无关（订阅额度见「订阅」页）。",
+                    "以上为本次隧道会话的实时数据。",
                     color = Ycr.Faint,
                     fontFamily = Mono,
                     fontSize = 7.5.sp,

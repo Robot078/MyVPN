@@ -38,7 +38,7 @@ interface AppBackend {
         perAppMode: String = "allow",
         perAppPackages: List<String> = emptyList(),
         allowLan: Boolean = false,
-        dnsLevel: Int = 2,
+        dns: DnsOverride = DnsOverride(),
         sniffDomains: Boolean = true,
         logLevel: String = "INFO",
     ): Result<Unit>
@@ -74,7 +74,7 @@ object UnavailableBackend : AppBackend {
         perAppMode: String,
         perAppPackages: List<String>,
         allowLan: Boolean,
-        dnsLevel: Int,
+        dns: DnsOverride,
         sniffDomains: Boolean,
         logLevel: String,
     ): Result<Unit> = Result.failure(IllegalStateException("tunnel backend not available on this platform"))

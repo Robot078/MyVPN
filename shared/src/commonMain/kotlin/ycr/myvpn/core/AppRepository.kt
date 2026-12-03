@@ -121,6 +121,22 @@ class AppRepository(
 
     fun feed(feedId: String): FeedState? = _state.value.feeds.firstOrNull { it.id == feedId }
 
+    /**
+     * 节点页默认展开的主策略组：优先用用户上次手动选过且仍存在的组，否则回退到解析器挑的
+     * mainGroup。只要有有效记录就不再 pickMain。
+     */
+    fun effectiveMainGroup(feedId: String?): String? {
+        val config = configFor(feedId) ?: return null
+        val recorded = feedId?.let { _state.value.activeGroups[it] }
+        if (recorded != null && config.groups.any { it.name == recorded }) return recorded
+        return config.mainGroup
+    }
+
+    /** 记录用户在节点页手动切换到的主策略组（按订阅）。 */
+    fun setActiveGroup(feedId: String, group: String) {
+        updateState { it.copy(activeGroups = it.activeGroups + (feedId to group)) }
+    }
+
     suspend fun importFeed(
         url: String,
         name: String = "",
@@ -299,11 +315,10 @@ class AppRepository(
         Logs.i("sniff", "domain sniffing ${if (enabled) "enabled" else "disabled"}")
     }
 
-    /** DNS 解析策略：1=完全跟随订阅；2=国内订阅/国外节点；3=全部走节点。 */
-    fun setDnsLevel(level: Int) {
-        val clamped = level.coerceIn(1, 3)
-        updateState { it.copy(dnsLevel = clamped) }
-        Logs.i("dns", "DNS level → $clamped")
+    /** 更新 DNS 覆写配置（关闭时跟随订阅，开启时覆盖）。 */
+    fun setDnsOverride(dns: DnsOverride) {
+        updateState { it.copy(dnsOverride = dns) }
+        Logs.i("dns", "DNS override ${if (dns.enabled) "enabled · mode=${dns.enhancedMode}" else "disabled (follow subscription)"}")
     }
 
     fun setPerApp(mode: String, packages: List<String>) {

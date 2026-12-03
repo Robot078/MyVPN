@@ -58,15 +58,14 @@ fun SettingsScreen(
     wide: Boolean,
     onOpenLogs: () -> Unit,
     onOpenPerApp: () -> Unit,
+    onOpenDns: () -> Unit,
     onSystemProxy: (Boolean) -> Unit,
     onModeChange: (Boolean) -> Unit,
-    onDnsLevelChange: (Int) -> Unit,
     onSniffDomainsChange: (Boolean) -> Unit,
 ) {
     val platform = platformName()
     var showLogLevel by remember { mutableStateOf(false) }
     var showLatencyMethod by remember { mutableStateOf(false) }
-    var showDnsLevel by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
@@ -126,13 +125,13 @@ fun SettingsScreen(
                     }
                     SettingRow(
                         Symbols.Dns,
-                        "DNS 解析策略",
-                        dnsLevelTitle(state.dnsLevel),
-                        onClick = { showDnsLevel = true },
+                        "DNS 覆写",
+                        if (state.dnsOverride.enabled) "已启用自定义 DNS · ${state.dnsOverride.enhancedMode}" else "跟随订阅（推荐）",
+                        onClick = onOpenDns,
                         right = {
                             Text(
-                                "L${state.dnsLevel}",
-                                color = Ycr.Green,
+                                if (state.dnsOverride.enabled) "ON" else "OFF",
+                                color = if (state.dnsOverride.enabled) Ycr.Amber else Ycr.Green,
                                 fontFamily = Mono,
                                 fontSize = 9.5.sp,
                             )
@@ -341,44 +340,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showDnsLevel) {
-        OverlayScrim(onDismiss = { showDnsLevel = false }) {
-            DialogPanel(
-                title = "DNS ROUTING // DNS 解析策略",
-                onClose = { showDnsLevel = false },
-                modifier = Modifier.widthIn(max = 400.dp),
-                footer = {
-                    Row(Modifier.fillMaxWidth().padding(14.dp)) {
-                        YcrButton("关闭", { showDnsLevel = false }, kind = ButtonKind.Primary, modifier = Modifier.weight(1f))
-                    }
-                },
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().background(Color(0xFF050A0B)).border(1.dp, Ycr.Line).padding(horizontal = 10.dp),
-                ) {
-                    dnsLevelOptions.forEach { (level, title, desc) ->
-                        DnsLevelRow(
-                            title = title,
-                            description = desc,
-                            selected = state.dnsLevel == level,
-                            onClick = {
-                                onDnsLevelChange(level)
-                                showDnsLevel = false
-                            },
-                        )
-                    }
-                }
-                Text(
-                    "> 切换级别会重建隧道以应用新的 DNS 配置；级别 2 适用于大多数国内网络。",
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
-                    lineHeight = 14.sp,
-                )
-            }
-        }
-    }
-
     if (showAbout) {
         OverlayScrim(onDismiss = { showAbout = false }) {
             DialogPanel(
@@ -476,59 +437,3 @@ private fun MiniInfo(label: String, value: String, modifier: Modifier = Modifier
     }
 }
 
-
-private val dnsLevelOptions = listOf(
-    Triple(1, "级别 1 · 完全跟随订阅", "订阅的 DNS 配置原样使用，不做任何修改。国内网络下国外域名可能被解析污染。"),
-    Triple(2, "级别 2 · 国内订阅 / 国外节点（推荐）", "国内域名由订阅的 nameserver 直连解析；国外域名经代理节点解析，避免污染。"),
-    Triple(3, "级别 3 · 全部走节点", "所有域名都由节点解析，彻底避免污染；但国内站点也可能被解析到海外 IP 而走代理。"),
-)
-
-private fun dnsLevelTitle(level: Int): String = when (level) {
-    1 -> "L1 · 完全跟随订阅"
-    2 -> "L2 · 国内订阅 / 国外节点"
-    else -> "L3 · 全部走节点"
-}
-
-@Composable
-private fun DnsLevelRow(
-    title: String,
-    description: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(12.dp)
-                    .border(1.dp, if (selected) Ycr.Green else Ycr.Faint),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected) Box(Modifier.size(6.dp).background(Ycr.Green))
-            }
-            Spacer(Modifier.width(10.dp))
-            Text(
-                title,
-                color = if (selected) Ycr.Green else Ycr.Dim,
-                fontFamily = Mono,
-                fontSize = 10.5.sp,
-                modifier = Modifier.weight(1f),
-            )
-            if (selected) YcrIcon(Symbols.Check, Ycr.Green, 12.dp)
-        }
-        Spacer(Modifier.height(3.dp))
-        Text(
-            description,
-            color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.sp,
-            lineHeight = 13.sp,
-            modifier = Modifier.padding(start = 22.dp),
-        )
-    }
-}

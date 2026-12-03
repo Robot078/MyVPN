@@ -96,7 +96,9 @@ fun NodesScreen(
     onOpenFeeds: () -> Unit,
 ) {
     val groups = config?.groups.orEmpty()
-    var groupName by rememberSaveable { mutableStateOf<String?>(config?.mainGroup) }
+    val feedId = state.activeFeedId
+    // 默认入口：优先用户上次手动选过的主组（effectiveMainGroup），否则解析器挑的 mainGroup。
+    var groupName by rememberSaveable(feedId) { mutableStateOf<String?>(repository.effectiveMainGroup(feedId)) }
     var query by rememberSaveable { mutableStateOf("") }
     var sortByLatency by rememberSaveable { mutableStateOf(false) }
     var sheetNode by remember { mutableStateOf<ProxyNode?>(null) }
@@ -107,7 +109,7 @@ fun NodesScreen(
 
     LaunchedEffect(config) {
         if (groups.isNotEmpty() && groups.none { it.name == groupName }) {
-            groupName = config?.mainGroup ?: groups.first().name
+            groupName = repository.effectiveMainGroup(feedId) ?: groups.first().name
         }
     }
     val group = groups.firstOrNull { it.name == groupName } ?: groups.firstOrNull()
@@ -188,7 +190,7 @@ fun NodesScreen(
                             },
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        GroupChips(groups, group?.name) { groupName = it }
+                        GroupChips(groups, group?.name) { groupName = it; feedId?.let { id -> repository.setActiveGroup(id, it) } }
                         GroupCard(group, members.size, selected, onInfo = { infoGroup = group })
                         MemberListHeader(
                             count = members.size,
@@ -225,7 +227,7 @@ fun NodesScreen(
                         },
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    GroupChips(groups, group?.name) { groupName = it }
+                    GroupChips(groups, group?.name) { groupName = it; feedId?.let { id -> repository.setActiveGroup(id, it) } }
                     GroupCard(group, members.size, selected, onInfo = { infoGroup = group })
                     MemberListHeader(
                         count = members.size,
