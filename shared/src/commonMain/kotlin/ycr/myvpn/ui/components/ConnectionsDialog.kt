@@ -32,6 +32,7 @@ import ycr.myvpn.core.ConnectionInfo
 import ycr.myvpn.core.protocolLabel
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -63,7 +64,7 @@ fun ConnectionsDialog(
 
     OverlayScrim(onDismiss = onClose) {
         DialogPanel(
-            title = "[ CONNECTIONS // 活跃连接 ${connections.size} ]",
+            title = "活跃连接 · ${connections.size}",
             onClose = onClose,
             modifier = Modifier.widthIn(max = 640.dp),
             footer = {
@@ -71,13 +72,11 @@ fun ConnectionsDialog(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Micro("LIVE · 1S 刷新")
+                    Micro("每秒刷新")
                     Text(
                         "↑ ${formatBytes(uploadTotal)}   ↓ ${formatBytes(downloadTotal)}",
                         color = Ycr.Green,
-                        fontFamily = Mono,
-                        fontSize = 9.sp,
-                        letterSpacing = 0.5.sp,
+                        style = YcrType.MonoCaption,
                     )
                 }
             },
@@ -90,24 +89,21 @@ fun ConnectionsDialog(
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (showApp) Micro("APP", Modifier.width(70.dp))
-                Micro("TARGET / NODE", Modifier.weight(1f))
+                if (showApp) Micro("应用", Modifier.width(70.dp))
+                Micro("目标 / 节点", Modifier.weight(1f))
                 Text(
-                    "↑ / ↓",
+                    "上传 / 下载",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.sp,
-                    letterSpacing = 1.25.sp,
+                    style = YcrType.Label,
                     textAlign = TextAlign.End,
                     modifier = Modifier.width(96.dp),
                 )
             }
             if (connections.isEmpty()) {
                 Text(
-                    if (sampled) "NO ACTIVE CONNECTIONS" else "COLLECTING…",
+                    if (sampled) "暂无活跃连接" else "正在采集…",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 10.sp,
+                    style = YcrType.BodySmall,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     textAlign = TextAlign.Center,
                 )
@@ -127,16 +123,15 @@ private fun ConnectionRow(connection: ConnectionInfo, showApp: Boolean) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color(0x0500F5A0))
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .background(Ycr.Panel)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         if (showApp) {
             Text(
                 connection.process.ifBlank { "—" },
                 color = if (connection.process.isBlank()) Ycr.Faint else Ycr.Dim,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
+                style = YcrType.MonoCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.width(70.dp),
@@ -146,8 +141,7 @@ private fun ConnectionRow(connection: ConnectionInfo, showApp: Boolean) {
             Text(
                 connection.host,
                 color = Ycr.Ink,
-                fontFamily = Mono,
-                fontSize = 10.sp,
+                style = YcrType.MonoBody,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -157,8 +151,7 @@ private fun ConnectionRow(connection: ConnectionInfo, showApp: Boolean) {
                     connection.node.takeIf { it.isNotBlank() },
                 ).joinToString(" · ").ifBlank { "—" },
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 7.5.sp,
+                style = YcrType.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -173,13 +166,12 @@ private fun ConnectionRow(connection: ConnectionInfo, showApp: Boolean) {
 @Composable
 private fun TrafficLine(arrow: String, bytes: Long, accent: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(arrow, color = accent, fontFamily = Mono, fontSize = 8.sp)
-        Spacer(Modifier.width(3.dp))
+        Text(arrow, color = accent, style = YcrType.MonoCaption)
+        Spacer(Modifier.width(4.dp))
         Text(
             formatBytes(bytes),
             color = Ycr.Dim,
-            fontFamily = Mono,
-            fontSize = 8.sp,
+            style = YcrType.MonoCaption,
             maxLines = 1,
         )
     }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +43,7 @@ import ycr.myvpn.ui.components.YcrIcon
 import ycr.myvpn.ui.components.YcrSwitch
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 /**
  * DNS 覆写设置页，对标 Clash Verge 的「DNS 覆写」，但每一项都给出详细中文说明。
@@ -60,7 +62,7 @@ fun DnsOverrideScreen(
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "DNS 覆写",
-            subtitle = "DNS OVERRIDE // 自定义解析",
+            subtitle = "自定义 DNS 解析",
             onBack = onBack,
             actions = {
                 when {
@@ -143,14 +145,14 @@ private fun CollapsibleSection(
 @Composable
 private fun DescBlock(desc: String, points: List<String> = emptyList()) {
     if (desc.isNotBlank()) {
-        Text(desc, color = Ycr.Faint, fontFamily = Mono, fontSize = 8.5.sp, lineHeight = 14.sp)
+        Text(desc, color = Ycr.Dim, style = YcrType.BodySmall)
     }
     points.forEach { point ->
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Row {
-            Text("·", color = Ycr.Dim, fontFamily = Mono, fontSize = 8.5.sp, lineHeight = 14.sp)
-            Spacer(Modifier.width(5.dp))
-            Text(point, color = Ycr.Faint, fontFamily = Mono, fontSize = 8.5.sp, lineHeight = 14.sp)
+            Text("·", color = Ycr.Faint, style = YcrType.BodySmall)
+            Spacer(Modifier.width(6.dp))
+            Text(point, color = Ycr.Faint, style = YcrType.BodySmall)
         }
     }
 }
@@ -167,11 +169,11 @@ private fun DnsSwitch(
     AppCard(Modifier.fillMaxWidth(), padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Ycr.Ink, fontFamily = Mono, fontSize = 11.sp)
+                Text(title, color = Ycr.Ink, style = YcrType.ItemTitle)
                 Spacer(Modifier.height(5.dp))
                 DescBlock(desc, points)
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             YcrSwitch(checked, onCheckedChange = onChange)
         }
     }
@@ -189,10 +191,10 @@ private fun DnsInput(
     onChange: (String) -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-        Text(title, color = Ycr.Ink, fontFamily = Mono, fontSize = 11.sp)
+        Text(title, color = Ycr.Ink, style = YcrType.ItemTitle)
         Spacer(Modifier.height(5.dp))
         DescBlock(desc, points)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         HackField(label = "", value = value, onValueChange = onChange, placeholder = placeholder, singleLine = singleLine)
     }
 }
@@ -208,26 +210,26 @@ private fun DnsEnum(
     onChange: (String) -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-        Text(title, color = Ycr.Ink, fontFamily = Mono, fontSize = 11.sp)
+        Text(title, color = Ycr.Ink, style = YcrType.ItemTitle)
         Spacer(Modifier.height(5.dp))
         DescBlock(desc, points)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (value, label) ->
                 val on = value == selected
                 Box(
                     Modifier
-                        .background(if (on) Color(0x1400F5A0) else Color.Transparent)
-                        .border(1.dp, if (on) Ycr.Green else Ycr.Line)
+                        .background(if (on) Ycr.SelectedBg else Ycr.Panel2)
+                        .border(1.dp, if (on) Ycr.SelectedBorder else Ycr.Line)
                         .clickable { onChange(value) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         label,
                         color = if (on) Ycr.Green else Ycr.Dim,
-                        fontFamily = Mono,
-                        fontSize = 9.sp,
+                        style = YcrType.Label,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     )
                 }
             }
@@ -242,7 +244,7 @@ private fun DnsBody(d: DnsOverride, set: (DnsOverride) -> Unit) {
     val expanded = remember { mutableStateMapOf("basic" to true, "behavior" to true, "servers" to true, "fallback" to true, "hosts" to true) }
     fun toggle(key: String) { expanded[key] = !(expanded[key] ?: true) }
 
-    CollapsibleSection("DNS 设置 // BASIC", expanded["basic"] == true, { toggle("basic") }) {
+    CollapsibleSection("基础设置", expanded["basic"] == true, { toggle("basic") }) {
     DnsSwitch(
         "启用 DNS",
         "打开内核内置 DNS 服务器。",
@@ -330,7 +332,7 @@ private fun DnsBody(d: DnsOverride, set: (DnsOverride) -> Unit) {
     ) { set(d.copy(preferH3 = it)) }
     }
 
-    CollapsibleSection("行为开关 // BEHAVIOR", expanded["behavior"] == true, { toggle("behavior") }) {
+    CollapsibleSection("行为开关", expanded["behavior"] == true, { toggle("behavior") }) {
     DnsSwitch(
         "遵循路由规则",
         "DNS 请求本身是否也按分流规则走。",
@@ -365,7 +367,7 @@ private fun DnsBody(d: DnsOverride, set: (DnsOverride) -> Unit) {
     ) { set(d.copy(directFollowPolicy = it)) }
     }
 
-    CollapsibleSection("DNS 服务器 // SERVERS", expanded["servers"] == true, { toggle("servers") }) {
+    CollapsibleSection("DNS 服务器", expanded["servers"] == true, { toggle("servers") }) {
 
     DnsInput(
         "默认域名服务器",
@@ -453,7 +455,7 @@ private fun DnsBody(d: DnsOverride, set: (DnsOverride) -> Unit) {
     ) { set(d.copy(nameserverPolicy = it)) }
     }
 
-    CollapsibleSection("回退过滤 // FALLBACK FILTER", expanded["fallback"] == true, { toggle("fallback") }) {
+    CollapsibleSection("回退过滤", expanded["fallback"] == true, { toggle("fallback") }) {
 
     NoticeCard("「回退过滤」决定主服务器的结果何时被判为「被污染」而改用回退服务器。只有上面配置了「回退服务器」时才生效。")
 
@@ -500,7 +502,7 @@ private fun DnsBody(d: DnsOverride, set: (DnsOverride) -> Unit) {
     ) { set(d.copy(fallbackDomain = it)) }
     }
 
-    CollapsibleSection("Hosts // 自定义映射", expanded["hosts"] == true, { toggle("hosts") }) {
+    CollapsibleSection("自定义 Hosts", expanded["hosts"] == true, { toggle("hosts") }) {
 
     DnsInput(
         "自定义 Hosts",

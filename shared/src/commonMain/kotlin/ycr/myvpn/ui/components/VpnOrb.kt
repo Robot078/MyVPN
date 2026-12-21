@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import ycr.myvpn.ui.Symbols
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 @Composable
 fun VpnOrb(
@@ -150,20 +151,16 @@ fun VpnOrb(
                 Text(
                     uptimeText,
                     color = accent,
-                    fontFamily = Mono,
-                    fontSize = 12.sp,
-                    letterSpacing = 0.9.sp,
+                    style = YcrType.MonoValue,
                 )
                 Text(
                     when {
-                        connecting -> "HANDSHAKE"
-                        connected -> "UPLINK STABLE"
-                        else -> "OFFLINE"
+                        connecting -> "连接中"
+                        connected -> "已连接"
+                        else -> "未连接"
                     },
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 7.5.sp,
-                    letterSpacing = 1.2.sp,
+                    style = YcrType.Label,
                 )
             }
         }

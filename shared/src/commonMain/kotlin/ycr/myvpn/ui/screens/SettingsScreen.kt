@@ -46,10 +46,12 @@ import ycr.myvpn.ui.components.Segmented
 import ycr.myvpn.ui.components.SettingRow
 import ycr.myvpn.ui.components.YcrButton
 import ycr.myvpn.ui.components.YcrChip
+import ycr.myvpn.ui.components.platformLabel
 import ycr.myvpn.ui.components.YcrIcon
 import ycr.myvpn.ui.components.YcrSwitch
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 @Composable
 fun SettingsScreen(
@@ -70,7 +72,7 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "设置",
-            subtitle = "SETTINGS // ${platform}",
+            subtitle = "v1.0.0 · ${platformLabel(platform)}",
             actions = { YcrChip("v1.0.0", selected = true) },
         )
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -84,13 +86,13 @@ fun SettingsScreen(
             ) {
                 ProfileCard(state)
 
-                SectionLabel("网络 // NETWORK")
+                SectionLabel("网络")
                 SettingCard {
                     if (platform == "WINDOWS" || platform == "MACOS") {
                         SettingRow(
                             Symbols.Globe,
                             "系统代理",
-                            "退出 / 崩溃时自动还原 · WinINet",
+                            "退出或崩溃时自动还原系统代理",
                             right = {
                                 YcrSwitch(state.systemProxy, onCheckedChange = onSystemProxy)
                             },
@@ -99,7 +101,7 @@ fun SettingsScreen(
                     SettingRow(
                         Symbols.Power,
                         "启动时自动连接",
-                        platform,
+                        "打开应用时自动连接当前订阅",
                         right = {
                             YcrSwitch(state.autoConnect, onCheckedChange = { repository.setAutoConnect(it) })
                         },
@@ -112,10 +114,10 @@ fun SettingsScreen(
                             onClick = onOpenPerApp,
                             right = {
                                 Text(
-                                    "${state.perAppPackages.size} APPS",
+                                    "${state.perAppPackages.size} 个应用",
                                     color = Ycr.Green,
-                                    fontFamily = Mono,
-                                    fontSize = 9.5.sp,
+                                    style = YcrType.Caption,
+                                    fontWeight = FontWeight.Medium,
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
@@ -129,10 +131,10 @@ fun SettingsScreen(
                         onClick = onOpenDns,
                         right = {
                             Text(
-                                if (state.dnsOverride.enabled) "ON" else "OFF",
-                                color = if (state.dnsOverride.enabled) Ycr.Amber else Ycr.Green,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
+                                if (state.dnsOverride.enabled) "已开启" else "已关闭",
+                                color = if (state.dnsOverride.enabled) Ycr.Green else Ycr.Faint,
+                                style = YcrType.Caption,
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.width(6.dp))
                             YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
@@ -148,7 +150,7 @@ fun SettingsScreen(
                     )
                 }
 
-                SectionLabel("路由 // ROUTING")
+                SectionLabel("路由")
                 SettingCard {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -156,22 +158,22 @@ fun SettingsScreen(
                     ) {
                         YcrIcon(Symbols.Globe, Ycr.Faint, 15.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text("代理模式", color = Ycr.Dim, fontFamily = Mono, fontSize = 10.5.sp)
+                        Text("代理模式", color = Ycr.Ink, style = YcrType.ItemTitle)
                         Spacer(Modifier.weight(1f))
                         Segmented(
-                            options = listOf("GEO-RULE" to null, "GLOBAL" to null),
+                            options = listOf("规则分流" to null, "全局代理" to null),
                             selectedIndex = if (state.mode == "rule") 0 else 1,
                             onSelect = { onModeChange(it == 0) },
-                            modifier = Modifier.width(146.dp),
+                            modifier = Modifier.width(168.dp),
                             compact = true,
                         )
                     }
                     SettingRow(
                         Symbols.Shield,
                         "GeoIP 规则库",
-                        "初始仅 IP GEO 分流",
+                        "按 IP 归属地分流",
                         right = {
-                            Text("2026-11-28", color = Ycr.Faint, fontFamily = Mono, fontSize = 9.5.sp)
+                            Text("2026-11-28", color = Ycr.Faint, style = YcrType.MonoCaption)
                             Spacer(Modifier.width(8.dp))
                             YcrChip(
                                 "更新",
@@ -183,7 +185,7 @@ fun SettingsScreen(
                     )
                 }
 
-                SectionLabel("测速 // SPEEDTEST")
+                SectionLabel("测速")
                 SettingCard {
                     SettingRow(
                         Symbols.Speed,
@@ -192,10 +194,10 @@ fun SettingsScreen(
                         onClick = { showLatencyMethod = true },
                         right = {
                             Text(
-                                if (state.latencyMethod == "clash") "CLASH" else "TCP",
+                                if (state.latencyMethod == "clash") "Clash" else "TCP",
                                 color = Ycr.Green,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
+                                style = YcrType.Caption,
+                                fontWeight = FontWeight.Medium,
                             )
                             Spacer(Modifier.width(6.dp))
                             YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
@@ -203,7 +205,7 @@ fun SettingsScreen(
                     )
                 }
 
-                SectionLabel("日志 // LOGS")
+                SectionLabel("日志")
                 SettingCard {
                     SettingRow(
                         Symbols.Term,
@@ -211,7 +213,7 @@ fun SettingsScreen(
                         "DEBUG / INFO / WARN / ERROR / SILENT",
                         onClick = { showLogLevel = true },
                         right = {
-                            Text(state.logLevel, color = Ycr.Green, fontFamily = Mono, fontSize = 9.5.sp)
+                            Text(state.logLevel, color = Ycr.Green, style = YcrType.MonoCaption, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.width(6.dp))
                             YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
                         },
@@ -219,13 +221,13 @@ fun SettingsScreen(
                     SettingRow(
                         Symbols.Play,
                         "打开日志控制台",
-                        "console + 文件双写",
+                        "实时查看并导出日志",
                         onClick = onOpenLogs,
                         right = { YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp) },
                     )
                 }
 
-                SectionLabel("关于 // ABOUT")
+                SectionLabel("关于")
                 SettingCard {
                     SettingRow(
                         Symbols.Info,
@@ -233,7 +235,7 @@ fun SettingsScreen(
                         "YCR VPN",
                         onClick = { showAbout = true },
                         right = {
-                            Text("v1.0.0 (1024)", color = Ycr.Faint, fontFamily = Mono, fontSize = 9.5.sp)
+                            Text("v1.0.0 (1024)", color = Ycr.Faint, style = YcrType.MonoCaption)
                             Spacer(Modifier.width(6.dp))
                             YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
                         },
@@ -241,10 +243,9 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    "> prefs persisted · ${platform} · session 0x7F3A",
+                    "设置保存在本地 · ${platformLabel(platform)} · v1.0.0",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
+                    style = YcrType.Caption,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -254,7 +255,7 @@ fun SettingsScreen(
     if (showLatencyMethod) {
         OverlayScrim(onDismiss = { showLatencyMethod = false }) {
             DialogPanel(
-                title = "SPEEDTEST METHOD // 测速方式",
+                title = "测速方式",
                 onClose = { showLatencyMethod = false },
                 modifier = Modifier.widthIn(max = 350.dp),
                 footer = {
@@ -288,9 +289,7 @@ fun SettingsScreen(
                 Text(
                     "Clash delay 需要先连接隧道；未连接或请求失败时回退 TCP 握手。",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 7.sp,
-                    lineHeight = 12.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
@@ -299,7 +298,7 @@ fun SettingsScreen(
     if (showLogLevel) {
         OverlayScrim(onDismiss = { showLogLevel = false }) {
             DialogPanel(
-                title = "LOG LEVEL // 日志级别",
+                title = "日志级别",
                 onClose = { showLogLevel = false },
                 modifier = Modifier.widthIn(max = 340.dp),
                 footer = {
@@ -314,7 +313,13 @@ fun SettingsScreen(
                     listOf("DEBUG", "INFO", "WARN", "ERROR", "SILENT").forEach { level ->
                         OptionRow(
                             label = level,
-                            meta = if (level == "SILENT") "OFF" else level.take(1),
+                            meta = when (level) {
+                                "DEBUG" -> "调试"
+                                "INFO" -> "信息"
+                                "WARN" -> "警告"
+                                "ERROR" -> "错误"
+                                else -> "关闭"
+                            },
                             selected = state.logLevel == level,
                             onClick = {
                                 repository.setLogLevel(level)
@@ -330,7 +335,7 @@ fun SettingsScreen(
     if (showAbout) {
         OverlayScrim(onDismiss = { showAbout = false }) {
             DialogPanel(
-                title = "[ ABOUT YCR VPN ]",
+                title = "关于",
                 onClose = { showAbout = false },
                 modifier = Modifier.widthIn(max = 350.dp),
                 footer = {
@@ -353,20 +358,19 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("YCRVPN_", color = Ycr.Ink, fontFamily = Mono, fontSize = 17.sp, letterSpacing = 2.1.sp)
-                    Micro("v1.0.0 · BUILD 1024 · KMP / COMPOSE")
+                    Micro("v1.0.0 · 构建 1024 · KMP / Compose")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                    MiniInfo("ENGINE", "EMBEDDED", Modifier.weight(1f))
-                    MiniInfo("BUILD", "2026-12-01", Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniInfo("核心", "内核内置", Modifier.weight(1f))
+                    MiniInfo("构建日期", "2026-12-01", Modifier.weight(1f))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                    MiniInfo("TARGETS", "ANDROID · WIN", Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniInfo("支持平台", "Android · Windows", Modifier.fillMaxWidth())
                 }
                 Text(
-                    "> [ OK ] signature verified · core embedded",
+                    "本地优先的 Clash 兼容代理客户端。",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
@@ -384,20 +388,18 @@ private fun ProfileCard(state: AppState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(44.dp).background(Color(0x1400F5A0)).border(1.dp, Ycr.LineStrong),
+            Modifier.size(44.dp).background(Ycr.SelectedBg).border(1.dp, Ycr.SelectedBorder),
             contentAlignment = Alignment.Center,
         ) {
             Text("Y", color = Ycr.Green, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("YCR VPN", color = Ycr.Ink, fontFamily = Mono, fontSize = 14.sp, letterSpacing = 1.2.sp)
-            Text("v1.0.0 · BUILD 1024 · KMP", color = Ycr.Faint, fontFamily = Mono, fontSize = 8.5.sp, letterSpacing = 0.8.sp)
+            Text("YCR VPN", color = Ycr.Ink, style = YcrType.MonoTitle)
+            Spacer(Modifier.height(2.dp))
+            Text("v1.0.0 · 构建 1024 · KMP", color = Ycr.Faint, style = YcrType.Caption)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("● CORE ONLINE", color = Ycr.Green, fontFamily = Mono, fontSize = 8.5.sp)
-            Text("SESSION 0x7F3A", color = Ycr.Faint, fontFamily = Mono, fontSize = 8.sp)
-        }
+        Text("● 核心在线", color = Ycr.Green, style = YcrType.Label, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -419,8 +421,8 @@ private fun MiniInfo(label: String, value: String, modifier: Modifier = Modifier
         modifier.background(Color(0xFF070D0F)).border(1.dp, Ycr.LineFaint).padding(10.dp),
     ) {
         Micro(label)
-        Spacer(Modifier.height(3.dp))
-        Text(value, color = Ycr.Dim, fontFamily = Mono, fontSize = 9.5.sp, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        Text(value, color = Ycr.Ink, style = YcrType.MonoSmall, maxLines = 1)
     }
 }
 

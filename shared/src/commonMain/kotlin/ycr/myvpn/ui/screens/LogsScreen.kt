@@ -2,17 +2,20 @@ package ycr.myvpn.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +51,7 @@ import ycr.myvpn.ui.components.YcrChip
 import ycr.myvpn.ui.components.YcrIconButton
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 @Composable
 fun LogsScreen(onBack: () -> Unit, wide: Boolean) {
@@ -87,7 +92,7 @@ fun LogsScreen(onBack: () -> Unit, wide: Boolean) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "日志",
-            subtitle = "CONSOLE // ${if (autoScroll) "LIVE" else "PAUSED"}",
+            subtitle = "控制台 · ${if (autoScroll) "实时" else "已暂停"}",
             onBack = if (wide) null else onBack,
             actions = {
                 YcrIconButton(
@@ -102,13 +107,16 @@ fun LogsScreen(onBack: () -> Unit, wide: Boolean) {
         )
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                    YcrChip("ALL", filter == null, { filter = null })
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                ) {
+                    YcrChip("全部", filter == null, { filter = null })
                     LogLevel.entries.forEach { level ->
                         YcrChip(level.name, filter == level, { filter = level })
                     }
                 }
-                YcrChip(if (autoScroll) "AUTO ●" else "PAUSED", selected = autoScroll, onClick = { autoScroll = !autoScroll })
+                YcrChip(if (autoScroll) "自动滚动 ●" else "已暂停", selected = autoScroll, onClick = { autoScroll = !autoScroll })
             }
             Box(
                 Modifier
@@ -125,10 +133,9 @@ fun LogsScreen(onBack: () -> Unit, wide: Boolean) {
                     if (entries.isEmpty()) {
                         item {
                             Text(
-                                "> no matching entries · waiting for events",
+                                "暂无匹配的日志",
                                 color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
+                                style = YcrType.BodySmall,
                             )
                         }
                     }
@@ -139,16 +146,17 @@ fun LogsScreen(onBack: () -> Unit, wide: Boolean) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Row {
-                    Micro("AUTO-SCROLL ")
+                    Micro("自动滚动")
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        if (autoScroll) "ON" else "OFF",
+                        if (autoScroll) "开" else "关",
                         color = if (autoScroll) Ycr.Green else Ycr.Amber,
-                        fontFamily = Mono,
-                        fontSize = 8.5.sp,
+                        style = YcrType.Caption,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
-                Micro("BUFFER 4096")
-                Text("${entries.size} LINES", color = Ycr.Green, fontFamily = Mono, fontSize = 8.5.sp)
+                Micro("缓存上限 4096")
+                Text("${entries.size} 行", color = Ycr.Green, style = YcrType.Caption)
             }
             if (exported != null) {
                 NoticeCard("日志已导出 → $exported")
@@ -169,37 +177,34 @@ private fun LogLine(entry: LogEntry) {
         Text(
             formatLogTime(entry.time),
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 9.sp,
+            style = YcrType.MonoSmall,
             modifier = Modifier.width(112.dp),
         )
         Text(
             entry.level.letter.toString(),
             color = color,
-            fontFamily = Mono,
-            fontSize = 9.sp,
-            modifier = Modifier.width(14.dp),
+            style = YcrType.MonoSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.width(18.dp),
         )
         Text(
             entry.tag,
-            color = Ycr.Dim.copy(alpha = 0.8f),
-            fontFamily = Mono,
-            fontSize = 9.sp,
-            modifier = Modifier.width(62.dp),
+            color = Ycr.Dim,
+            style = YcrType.MonoSmall,
+            modifier = Modifier.width(66.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             entry.message,
             color = when (entry.level) {
-                LogLevel.WARN -> Color(0xFFC9A45C)
-                LogLevel.ERROR -> Color(0xFFFF8A9C)
-                LogLevel.DEBUG -> Color(0xFF8FB8B0)
-                LogLevel.INFO -> Ycr.Dim
+                LogLevel.WARN -> Ycr.Amber
+                LogLevel.ERROR -> Color(0xFFFF9AAE)
+                LogLevel.DEBUG -> Ycr.Dim
+                LogLevel.INFO -> Ycr.Ink
             },
-            fontFamily = Mono,
-            fontSize = 9.sp,
-            maxLines = 3,
+            style = YcrType.MonoSmall,
+            maxLines = 4,
         )
     }
 }

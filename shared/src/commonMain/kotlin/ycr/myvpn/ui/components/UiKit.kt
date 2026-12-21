@@ -57,7 +57,9 @@ import ycr.myvpn.platform.formatClock
 import ycr.myvpn.platform.nowMillis
 import ycr.myvpn.ui.Symbols
 import ycr.myvpn.ui.theme.Mono
+import ycr.myvpn.ui.theme.Sans
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 import kotlin.math.roundToInt
 
 /* ------------------------------------------------------------------ */
@@ -120,7 +122,6 @@ fun AppCard(
     Column(
         modifier
             .background(Ycr.Panel)
-            .background(Brush.verticalGradient(listOf(Color(0x0F00F5A0), Color.Transparent)))
             .border(1.dp, borderColor)
             .padding(padding),
         content = content,
@@ -133,9 +134,7 @@ fun Micro(text: String, modifier: Modifier = Modifier, color: Color = Ycr.Faint)
         text = text,
         modifier = modifier,
         color = color,
-        fontFamily = Mono,
-        fontSize = 9.sp,
-        letterSpacing = 1.25.sp,
+        style = YcrType.Label,
         maxLines = 1,
     )
 }
@@ -145,10 +144,8 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        color = Ycr.Faint,
-        fontFamily = Mono,
-        fontSize = 9.sp,
-        letterSpacing = 1.7.sp,
+        color = Ycr.Dim,
+        style = YcrType.SectionTitle,
     )
 }
 
@@ -180,14 +177,14 @@ fun YcrIconButton(
     iconRotation: Float = 0f,
 ) {
     val border = when {
-        danger -> Color(0x59FF4D6D)
-        active -> Ycr.LineStrong
+        danger -> Ycr.Red.copy(alpha = 0.6f)
+        active -> Ycr.SelectedBorder
         else -> Ycr.Line
     }
     val bg = when {
-        danger -> Color(0x0FFF4D6D)
-        active -> Color(0x1400F5A0)
-        else -> Color(0x0800F5A0)
+        danger -> Ycr.Red.copy(alpha = 0.10f)
+        active -> Ycr.SelectedBg
+        else -> Ycr.Panel2
     }
     Box(
         modifier
@@ -202,7 +199,7 @@ fun YcrIconButton(
                 .border(1.dp, border),
             contentAlignment = Alignment.Center,
         ) {
-            YcrIcon(icon, if (danger) Ycr.Red else tint, 14.dp, Modifier.rotate(iconRotation))
+            YcrIcon(icon, if (!enabled) Ycr.Muted else if (danger) Ycr.Red else tint, 15.dp, Modifier.rotate(iconRotation))
         }
     }
 }
@@ -219,42 +216,43 @@ fun YcrButton(
     enabled: Boolean = true,
     compact: Boolean = false,
 ) {
-    val bg = when (kind) {
-        ButtonKind.Primary -> if (enabled) Ycr.Green else Ycr.Green.copy(alpha = 0.35f)
-        ButtonKind.Danger -> Color(0x12FF4D6D)
-        ButtonKind.Ghost -> Color.Transparent
+    val bg = when {
+        !enabled -> Ycr.Panel2
+        kind == ButtonKind.Primary -> Ycr.Green
+        kind == ButtonKind.Danger -> Ycr.Red.copy(alpha = 0.12f)
+        else -> Color.Transparent
     }
-    val fg = when (kind) {
-        ButtonKind.Primary -> Color(0xFF02140D)
-        ButtonKind.Danger -> Ycr.Red
-        ButtonKind.Ghost -> Ycr.Dim
+    val fg = when {
+        !enabled -> Ycr.Muted
+        kind == ButtonKind.Primary -> Color(0xFF02140D)
+        kind == ButtonKind.Danger -> Ycr.Red
+        else -> Ycr.Dim
     }
-    val border = when (kind) {
-        ButtonKind.Primary -> Ycr.Green
-        ButtonKind.Danger -> Color(0x80FF4D6D)
-        ButtonKind.Ghost -> Ycr.Line
+    val border = when {
+        !enabled -> Ycr.Line
+        kind == ButtonKind.Primary -> Ycr.Green
+        kind == ButtonKind.Danger -> Ycr.Red.copy(alpha = 0.55f)
+        else -> Ycr.Line
     }
     Row(
         modifier
-            .height(if (compact) 34.dp else 42.dp)
+            .height(if (compact) 36.dp else 42.dp)
             .background(bg, RoundedCornerShape(2.dp))
             .border(1.dp, border, RoundedCornerShape(2.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = if (compact) 10.dp else 16.dp),
+            .padding(horizontal = if (compact) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            YcrIcon(icon, fg, if (compact) 13.dp else 15.dp)
+            YcrIcon(icon, fg, if (compact) 14.dp else 15.dp)
             Spacer(Modifier.width(7.dp))
         }
         Text(
             text = text,
             color = fg,
-            fontFamily = Mono,
-            fontSize = if (compact) 9.sp else 11.sp,
-            letterSpacing = 1.4.sp,
-            fontWeight = if (kind == ButtonKind.Primary) FontWeight.Bold else FontWeight.Normal,
+            style = if (compact) YcrType.ButtonCompact else YcrType.Button,
+            fontWeight = if (kind == ButtonKind.Primary && enabled) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
     }
@@ -268,25 +266,24 @@ fun YcrChip(
     modifier: Modifier = Modifier,
     accent: Color = Ycr.Green,
 ) {
-    val bg = if (selected) accent.copy(alpha = 0.10f) else Color(0x0500F5A0)
-    val border = if (selected) accent.copy(alpha = 0.55f) else Ycr.Line
-    val color = if (selected) accent else Ycr.Faint
+    val bg = if (selected) accent.copy(alpha = 0.16f) else Ycr.Panel2
+    val border = if (selected) accent.copy(alpha = 0.65f) else Ycr.Line
+    val color = if (selected) accent else Ycr.Dim
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     Row(
         modifier
-            .height(26.dp)
+            .height(28.dp)
             .background(bg, RoundedCornerShape(2.dp))
             .border(1.dp, border, RoundedCornerShape(2.dp))
             .then(click)
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             color = color,
-            fontFamily = Mono,
-            fontSize = 9.sp,
-            letterSpacing = 0.7.sp,
+            style = YcrType.Label,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -301,19 +298,19 @@ fun YcrSwitch(
 ) {
     Box(
         modifier
-            .width(38.dp)
-            .height(20.dp)
-            .background(if (checked) Color(0x2400F5A0) else Color(0xFF06100D))
+            .width(40.dp)
+            .height(22.dp)
+            .background(if (checked) Ycr.Green.copy(alpha = 0.22f) else Ycr.Field)
             .border(1.dp, if (checked) Ycr.Green else Ycr.Line)
             .clickable { onCheckedChange(!checked) }
-            .padding(2.dp),
+            .padding(3.dp),
     ) {
         Box(
             Modifier
                 .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                .width(13.dp)
+                .width(14.dp)
                 .fillMaxHeight()
-                .background(if (checked) Ycr.Green else Color(0xFF5A746D)),
+                .background(if (checked) Ycr.Green else Ycr.Faint),
         )
     }
 }
@@ -328,7 +325,7 @@ fun Segmented(
 ) {
     Row(
         modifier
-            .background(Color(0xFF060B0D), RoundedCornerShape(2.dp))
+            .background(Ycr.Field, RoundedCornerShape(2.dp))
             .border(1.dp, Ycr.Line)
             .padding(3.dp),
     ) {
@@ -337,12 +334,10 @@ fun Segmented(
             Column(
                 Modifier
                     .weight(1f)
-                    .background(
-                        if (selected) Color(0x1C00F5A0) else Color.Transparent,
-                    )
+                    .background(if (selected) Ycr.SelectedBg else Color.Transparent)
                     .border(
                         1.dp,
-                        if (selected) Color(0x6100F5A0) else Color.Transparent,
+                        if (selected) Ycr.SelectedBorder else Color.Transparent,
                     )
                     .clickable { onSelect(index) }
                     .padding(vertical = if (compact) 6.dp else 8.dp),
@@ -350,19 +345,16 @@ fun Segmented(
             ) {
                 Text(
                     label,
-                    color = if (selected) Ycr.Green else Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = if (compact) 9.sp else 10.sp,
-                    letterSpacing = 1.2.sp,
+                    color = if (selected) Ycr.Green else Ycr.Dim,
+                    style = if (compact) YcrType.ButtonCompact else YcrType.ItemTitle,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                 )
                 if (sub != null) {
                     Text(
                         sub,
-                        color = if (selected) Ycr.Green.copy(alpha = 0.6f) else Ycr.Faint.copy(alpha = 0.8f),
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
-                        letterSpacing = 0.5.sp,
+                        color = if (selected) Ycr.Dim else Ycr.Faint,
+                        style = YcrType.Caption,
                         maxLines = 1,
                     )
                 }
@@ -375,17 +367,16 @@ fun Segmented(
 fun KeyValue(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .background(Color(0xFF070D0F))
+            .background(Ycr.Panel2)
             .border(1.dp, Ycr.LineFaint)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Micro(label)
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             value,
-            color = Ycr.Dim,
-            fontFamily = Mono,
-            fontSize = 10.5.sp,
+            color = Ycr.Ink,
+            style = YcrType.MonoValue,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -408,7 +399,7 @@ fun ScreenHeader(
         modifier
             .fillMaxWidth()
             .height(60.dp)
-            .background(Brush.verticalGradient(listOf(Color(0x0A00F5A0), Color.Transparent)))
+            .background(Ycr.Panel)
             .border(1.dp, Ycr.LineFaint)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -421,18 +412,13 @@ fun ScreenHeader(
             Text(
                 title,
                 color = Ycr.Ink,
-                fontFamily = Mono,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.7.sp,
+                style = YcrType.ScreenTitle,
                 maxLines = 1,
             )
             Text(
                 subtitle,
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                letterSpacing = 1.6.sp,
+                style = YcrType.ScreenSubtitle,
                 maxLines = 1,
             )
         }
@@ -477,7 +463,7 @@ fun BottomNavBar(
         modifier
             .fillMaxWidth()
             .height(68.dp)
-            .background(Color(0xF2040809))
+            .background(Ycr.Panel)
             .border(1.dp, Ycr.LineFaint)
             .padding(horizontal = 4.dp),
     ) {
@@ -498,9 +484,8 @@ fun BottomNavBar(
                 Text(
                     item.label,
                     color = if (active) Ycr.Green else Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.sp,
-                    letterSpacing = 1.1.sp,
+                    style = YcrType.Label,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
         }
@@ -517,7 +502,7 @@ fun RailNav(
         modifier
             .width(62.dp)
             .fillMaxHeight()
-            .background(Color(0xFF04090A))
+            .background(Color(0xFF070C0E))
             .border(1.dp, Ycr.LineFaint)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -528,21 +513,19 @@ fun RailNav(
             Box(
                 Modifier
                     .size(44.dp)
-                    .background(if (active) Color(0x1200F5A0) else Color.Transparent)
-                    .border(1.dp, if (active) Ycr.LineStrong else Color.Transparent)
+                    .background(if (active) Ycr.SelectedBg else Color.Transparent)
+                    .border(1.dp, if (active) Ycr.SelectedBorder else Color.Transparent)
                     .clickable { onSelect(item) },
                 contentAlignment = Alignment.Center,
             ) {
-                YcrIcon(item.icon, if (active) Ycr.Green else Ycr.Faint, 19.dp)
+                YcrIcon(item.icon, if (active) Ycr.Green else Ycr.Dim, 20.dp)
             }
         }
         Spacer(Modifier.weight(1f))
         Text(
             "YCR",
-            color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 7.5.sp,
-            letterSpacing = 1.2.sp,
+            color = Ycr.Muted,
+            style = YcrType.MonoTag,
         )
     }
 }
@@ -562,17 +545,15 @@ fun SideNav(
         modifier
             .width(220.dp)
             .fillMaxHeight()
-            .background(Color(0xFF050A0C))
+            .background(Color(0xFF070C0E))
             .border(1.dp, Ycr.LineFaint)
             .padding(horizontal = 12.dp, vertical = 18.dp),
     ) {
         BrandWordmark(Modifier.padding(horizontal = 12.dp), 16)
         Text(
-            "PRIVATE TUNNEL CONSOLE",
+            "本地代理控制台",
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.sp,
-            letterSpacing = 1.8.sp,
+            style = YcrType.Caption,
             modifier = Modifier.padding(start = 12.dp, top = 5.dp, bottom = 18.dp),
         )
         listOf(NavItem.Home, NavItem.Nodes, NavItem.Feeds, NavItem.Logs, NavItem.Settings).forEach { item ->
@@ -580,65 +561,61 @@ fun SideNav(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(36.dp)
-                    .background(if (active) Color(0x1200F5A0) else Color.Transparent)
-                    .border(1.dp, if (active) Ycr.LineStrong else Color.Transparent)
+                    .height(40.dp)
+                    .background(if (active) Ycr.SelectedBg else Color.Transparent)
+                    .border(1.dp, if (active) Ycr.SelectedBorder else Color.Transparent)
                     .clickable { onSelect(item) }
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                YcrIcon(item.icon, if (active) Ycr.Green else Ycr.Faint, 16.dp)
+                YcrIcon(item.icon, if (active) Ycr.Green else Ycr.Dim, 17.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     item.label,
                     color = if (active) Ycr.Green else Ycr.Dim,
-                    fontFamily = Mono,
-                    fontSize = 10.5.sp,
-                    letterSpacing = 1.2.sp,
+                    style = YcrType.ItemTitle,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     "0${item.ordinal + 1}",
-                    color = if (active) Ycr.Green.copy(alpha = 0.6f) else Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 7.5.sp,
+                    color = if (active) Ycr.Green else Ycr.Muted,
+                    style = YcrType.MonoTag,
                 )
             }
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
         }
         Spacer(Modifier.weight(1f))
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Color(0x0500F5A0))
+                .background(Ycr.Panel2)
                 .border(1.dp, Ycr.Line)
-                .padding(10.dp),
+                .padding(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Micro("SYSTEM PROXY", Modifier.weight(1f))
+                Micro("系统代理", Modifier.weight(1f), color = Ycr.Dim)
                 YcrSwitch(systemProxy, onSystemProxy)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ycr.LineFaint))
-            Spacer(Modifier.height(8.dp))
-            SideStat("PLATFORM", platform)
-            SideStat("MODE", if (mode == "rule") "GEO-RULE" else "GLOBAL")
-            SideStat("TUNNEL", if (tunnelConnected) "ACTIVE" else "STANDBY", accent = tunnelConnected)
+            Spacer(Modifier.height(10.dp))
+            SideStat("平台", platformLabel(platform))
+            SideStat("分流", if (mode == "rule") "规则" else "全局")
+            SideStat("隧道", if (tunnelConnected) "已连接" else "未连接", accent = tunnelConnected)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(5.dp).background(
+                    Modifier.size(6.dp).background(
                         if (tunnelConnected) Ycr.Green else Ycr.Faint,
                         androidx.compose.foundation.shape.CircleShape,
                     ),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (tunnelConnected) "CORE · ONLINE" else "CORE · OFFLINE",
+                    if (tunnelConnected) "核心在线" else "核心离线",
                     color = if (tunnelConnected) Ycr.Green else Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.sp,
-                    letterSpacing = 0.4.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
@@ -648,16 +625,15 @@ fun SideNav(
 @Composable
 private fun SideStat(label: String, value: String, accent: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        Modifier.fillMaxWidth().padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Micro(label)
+        Micro(label, color = Ycr.Faint)
         Text(
             value,
             color = if (accent) Ycr.Green else Ycr.Dim,
-            fontFamily = Mono,
-            fontSize = 8.sp,
-            letterSpacing = 0.7.sp,
+            style = YcrType.MonoSmall,
         )
     }
 }
@@ -797,11 +773,11 @@ fun CountryBadge(name: String, modifier: Modifier = Modifier, group: Boolean = f
     Box(
         modifier
             .size(32.dp)
-            .background(Color(0x0D00F5A0))
+            .background(Ycr.SelectedBg)
             .border(1.dp, Ycr.LineStrong),
         contentAlignment = Alignment.Center,
     ) {
-        Text(code, color = Ycr.Green, fontFamily = Mono, fontSize = 9.sp, letterSpacing = 0.5.sp)
+        Text(code, color = Ycr.Green, style = YcrType.MonoTag, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -897,22 +873,20 @@ fun DialogPanel(
         modifier
             .fillMaxWidth()
             .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
-            .background(Brush.verticalGradient(listOf(Color(0xFF0C1518), Color(0xFF070D0F))))
-            .border(1.dp, if (danger) Color(0x66FF4D6D) else Ycr.LineStrong),
+            .background(Ycr.Panel)
+            .border(1.dp, if (danger) Ycr.Red.copy(alpha = 0.55f) else Ycr.LineStrong),
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .border(1.dp, if (danger) Color(0x33FF4D6D) else Ycr.LineFaint)
+                .border(1.dp, if (danger) Ycr.Red.copy(alpha = 0.3f) else Ycr.LineFaint)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 title,
-                color = if (danger) Ycr.Red else Ycr.Green,
-                fontFamily = Mono,
-                fontSize = 10.5.sp,
-                letterSpacing = 1.5.sp,
+                color = if (danger) Ycr.Red else Ycr.Ink,
+                style = YcrType.DialogTitle,
                 modifier = Modifier.weight(1f),
             )
             YcrIconButton(Symbols.Close, onClose, tint = if (danger) Ycr.Red else Ycr.Dim)
@@ -933,7 +907,7 @@ fun BottomSheetPanel(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0C1518), Color(0xFF060B0D))))
+            .background(Ycr.Panel)
             .border(1.dp, Ycr.LineStrong)
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp),
         content = content,
@@ -957,31 +931,29 @@ fun HackField(
         if (value != state.text.toString()) state.setTextAndPlaceCursorAtEnd(value)
     }
     Column(modifier) {
-        Micro(label)
-        Spacer(Modifier.height(6.dp))
+        if (label.isNotBlank()) {
+            Micro(label)
+            Spacer(Modifier.height(6.dp))
+        }
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF040807))
+                .background(Ycr.Field)
                 .border(1.dp, if (state.text.isNotEmpty()) Ycr.LineStrong else Ycr.Line)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
                 state = state,
                 lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
-                textStyle = TextStyle(
-                    color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = 10.sp,
-                ),
+                textStyle = YcrType.MonoBody.copy(color = Ycr.Ink),
                 cursorBrush = SolidColor(Ycr.Green),
                 modifier = Modifier.weight(1f),
                 decorator = { inner ->
                     if (state.text.isEmpty()) {
                         Text(
                             placeholder,
-                            style = TextStyle(color = Ycr.Faint, fontFamily = Mono, fontSize = 10.sp),
+                            style = YcrType.MonoBody.copy(color = Ycr.Faint),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1009,24 +981,25 @@ fun SettingRow(
         Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        YcrIcon(icon, Ycr.Faint, 15.dp)
-        Spacer(Modifier.width(10.dp))
+        YcrIcon(icon, Ycr.Dim, 17.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Ycr.Dim, fontFamily = Mono, fontSize = 10.5.sp, maxLines = 1)
+            Text(title, color = Ycr.Ink, style = YcrType.ItemTitle, maxLines = 1)
             if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
                 Text(
                     subtitle,
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.sp,
-                    letterSpacing = 0.3.sp,
+                    style = YcrType.Caption,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        Spacer(Modifier.width(8.dp))
         right()
     }
 }
@@ -1042,29 +1015,30 @@ fun OptionRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
-                .size(12.dp)
+                .size(16.dp)
                 .border(1.dp, if (selected) Ycr.Green else Ycr.Faint),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
-                Box(Modifier.size(6.dp).background(Ycr.Green))
+                Box(Modifier.size(8.dp).background(Ycr.Green))
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             label,
-            color = if (selected) Ycr.Green else Ycr.Dim,
-            fontFamily = Mono,
-            fontSize = 11.sp,
+            color = if (selected) Ycr.Green else Ycr.Ink,
+            style = YcrType.ItemTitle,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f),
         )
         if (meta != null) {
-            Text(meta, color = Ycr.Faint, fontFamily = Mono, fontSize = 9.sp, letterSpacing = 0.5.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(meta, color = Ycr.Faint, style = YcrType.MonoSmall)
         }
     }
 }
@@ -1074,19 +1048,17 @@ fun NoticeCard(text: String, modifier: Modifier = Modifier, danger: Boolean = fa
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (danger) Color(0x12FF4D6D) else Color(0x0800F5A0))
-            .border(1.dp, if (danger) Color(0x55FF4D6D) else Ycr.Line)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(if (danger) Ycr.Red.copy(alpha = 0.09f) else Ycr.SelectedBg)
+            .border(1.dp, if (danger) Ycr.Red.copy(alpha = 0.45f) else Ycr.Line)
+            .padding(12.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        YcrIcon(if (danger) Symbols.Warn else Symbols.Info, if (danger) Ycr.Red else Ycr.Green, 13.dp)
-        Spacer(Modifier.width(8.dp))
+        YcrIcon(if (danger) Symbols.Warn else Symbols.Info, if (danger) Ycr.Red else Ycr.Green, 16.dp)
+        Spacer(Modifier.width(9.dp))
         Text(
             text,
-            color = if (danger) Ycr.Red else Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.5.sp,
-            lineHeight = 14.sp,
+            color = if (danger) Ycr.Ink else Ycr.Dim,
+            style = YcrType.BodySmall,
         )
     }
 }
@@ -1095,7 +1067,7 @@ fun NoticeCard(text: String, modifier: Modifier = Modifier, danger: Boolean = fa
 /* helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-fun nodeLatencyText(ms: Int?): String = if (ms == null) "TIMEOUT" else "${ms}ms"
+fun nodeLatencyText(ms: Int?): String = if (ms == null) "超时" else "${ms}ms"
 
 fun formatBytes(bytes: Long): String {
     if (bytes <= 0) return "0 B"
@@ -1121,14 +1093,14 @@ fun formatMbps(bytesPerSecond: Double): String {
 }
 
 fun relativeTime(epochMillis: Long?): String {
-    if (epochMillis == null || epochMillis <= 0) return "NEVER"
+    if (epochMillis == null || epochMillis <= 0) return "从未同步"
     val diff = (nowMillis() - epochMillis).coerceAtLeast(0)
     val minutes = diff / 60_000
     return when {
-        minutes < 1 -> "JUST NOW"
-        minutes < 60 -> "${minutes}M AGO"
-        minutes < 60 * 24 -> "${minutes / 60}H AGO"
-        else -> "${minutes / (60 * 24)}D AGO"
+        minutes < 1 -> "刚刚"
+        minutes < 60 -> "${minutes} 分钟前"
+        minutes < 60 * 24 -> "${minutes / 60} 小时前"
+        else -> "${minutes / (60 * 24)} 天前"
     }
 }
 
@@ -1153,11 +1125,18 @@ fun maskUrl(url: String): String {
 }
 
 fun intervalLabel(hours: Int?): String = when (hours) {
-    null, 0 -> "OFF"
-    1 -> "1H"
-    2 -> "2H"
-    5 -> "5H"
-    24 -> "1D"
-    168 -> "1W"
-    else -> "${hours}H"
+    null, 0 -> "关闭"
+    1 -> "每小时"
+    2 -> "每2小时"
+    5 -> "每5小时"
+    24 -> "每天"
+    168 -> "每周"
+    else -> "每${hours}小时"
+}
+
+fun platformLabel(platform: String): String = when (platform) {
+    "ANDROID" -> "Android"
+    "MACOS" -> "macOS"
+    "WINDOWS" -> "Windows"
+    else -> platform
 }

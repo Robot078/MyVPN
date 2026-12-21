@@ -62,6 +62,7 @@ import ycr.myvpn.ui.components.YcrIconButton
 import ycr.myvpn.ui.components.YcrSwitch
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 private val appColors = listOf(
     Color(0xFFFF3B30), Color(0xFF41E6FF), Color(0xFFFF2E4D), Color(0xFFFF6699),
@@ -109,7 +110,7 @@ fun PerAppScreen(
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "应用分流",
-            subtitle = "APP ROUTING // PER-APP VPN",
+            subtitle = "选择哪些应用走 VPN",
             onBack = onBack,
             actions = {
                 if (platform == "ANDROID") {
@@ -140,7 +141,7 @@ fun PerAppScreen(
                 }
                 SearchBar(query) { query = it }
                 Segmented(
-                    options = listOf("仅代理选中" to "ALLOW LIST", "绕过选中" to "DENY LIST"),
+                    options = listOf("仅代理选中" to "选中应用走代理", "绕过选中" to "选中应用直连"),
                     selectedIndex = if (mode == "allow") 0 else 1,
                     onSelect = { mode = if (it == 0) "allow" else "deny" },
                     modifier = Modifier.fillMaxWidth(),
@@ -152,16 +153,13 @@ fun PerAppScreen(
                     Column(Modifier.weight(1f)) {
                         Text(
                             "显示系统应用",
-                            color = Ycr.Dim,
-                            fontFamily = Mono,
-                            fontSize = 11.sp,
+                            color = Ycr.Ink,
+                            style = YcrType.ItemTitle,
                         )
                         Text(
-                            "SYSTEM APPS",
+                            "包含系统预装应用",
                             color = Ycr.Faint,
-                            fontFamily = Mono,
-                            fontSize = 8.sp,
-                            letterSpacing = 0.8.sp,
+                            style = YcrType.Caption,
                         )
                     }
                     YcrSwitch(showSystemApps, onCheckedChange = { showSystemApps = it })
@@ -169,36 +167,24 @@ fun PerAppScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Micro(
                         if (mode == "allow" && selected.isEmpty()) {
-                            "GLOBAL TUN · 未选择应用时代理全部"
+                            "未选择应用时全局走 VPN"
                         } else {
-                            "PROXIED ${visibleSelected.toString().padStart(2, '0')} · DIRECT ${(visible.size - visibleSelected).coerceAtLeast(0)}"
+                            "代理 $visibleSelected · 直连 ${(visible.size - visibleSelected).coerceAtLeast(0)}"
                         },
                     )
                     Text(
-                        "保存后应用",
+                        "保存后生效",
                         color = Ycr.Amber,
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
-                        letterSpacing = 0.5.sp,
+                        style = YcrType.Caption,
                     )
                 }
                 AppCard(Modifier.fillMaxWidth().weight(1f), padding = 0.dp) {
                     when {
                         loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                "LOADING INSTALLED APPS…",
-                                color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
-                            )
+                            Text("正在加载应用…", color = Ycr.Faint, style = YcrType.BodySmall)
                         }
                         visible.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                "NO MATCHING APPS",
-                                color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 9.5.sp,
-                            )
+                            Text("没有匹配的应用", color = Ycr.Faint, style = YcrType.BodySmall)
                         }
                         else -> LazyColumn(Modifier.fillMaxSize()) {
                             items(visible, key = { it.packageName }) { app ->
@@ -220,13 +206,12 @@ fun PerAppScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Micro("已选 ${selected.size} 个应用 · 其余走直连")
                     Spacer(Modifier.weight(1f))
-                    Micro(if (showSystemApps) "SYSTEM SHOWN" else "SYSTEM HIDDEN")
+                    Micro(if (showSystemApps) "已显示系统应用" else "已隐藏系统应用")
                 }
                 Text(
-                    "> allow-list uses VpnService.addAllowedApplication · deny-list uses addDisallowedApplication",
+                    "白名单模式调用 addAllowedApplication，黑名单模式调用 addDisallowedApplication。",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
@@ -256,16 +241,15 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
         BasicTextField(
             state = state,
             lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
+            textStyle = YcrType.ItemTitle.copy(color = Ycr.Ink),
             cursorBrush = SolidColor(Ycr.Green),
             modifier = Modifier.weight(1f),
             decorator = { inner ->
                 if (state.text.isEmpty()) {
                     Text(
-                        "搜索应用 / SEARCH APP…",
+                        "搜索应用名称或包名…",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 9.5.sp,
+                        style = YcrType.ItemTitle,
                     )
                 }
                 inner()
@@ -320,8 +304,7 @@ private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: () -> Unit) {
             Text(
                 app.label,
                 color = Ycr.Ink,
-                fontFamily = Mono,
-                fontSize = 11.5.sp,
+                style = YcrType.ItemTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -329,15 +312,14 @@ private fun AppRow(app: InstalledApp, checked: Boolean, onToggle: () -> Unit) {
                 Text(
                     app.packageName,
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
+                    style = YcrType.MonoTag,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (app.isSystem) {
                     Spacer(Modifier.width(6.dp))
-                    Micro("SYSTEM", color = Ycr.Amber)
+                    Micro("系统", color = Ycr.Amber)
                 }
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,8 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,6 +86,7 @@ import ycr.myvpn.ui.components.latencyLevel
 import ycr.myvpn.ui.components.nodeLatencyText
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 @Composable
 fun NodesScreen(
@@ -170,7 +171,7 @@ fun NodesScreen(
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "节点",
-            subtitle = "GROUPS // ${groups.size.toString().padStart(2, '0')} · ${(config?.nodes?.size ?: 0)} NODES",
+            subtitle = "${groups.size} 个分组 · ${config?.nodes?.size ?: 0} 个节点",
         )
         if (config == null || groups.isEmpty()) {
             EmptyNodes(onOpenFeeds)
@@ -245,11 +246,9 @@ fun NodesScreen(
                     }
                 }
                 Text(
-                    "成员切换只影响当前分组 · 默认第一个成员",
+                    "成员切换只影响当前分组，默认使用第一个成员。",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 0.8.sp,
+                    style = YcrType.Caption,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -260,7 +259,7 @@ fun NodesScreen(
         val groupRules = config?.rules.orEmpty().filter { it.target == info.name }
         OverlayScrim(onDismiss = { infoGroup = null }) {
             DialogPanel(
-                title = "[ GROUP INFO // 分组说明 ]",
+                title = "分组说明",
                 onClose = { infoGroup = null },
                 modifier = Modifier.widthIn(max = 440.dp),
                 footer = {
@@ -273,18 +272,15 @@ fun NodesScreen(
                     Text(
                         info.name,
                         color = Ycr.Ink,
-                        fontFamily = Mono,
-                        fontSize = 12.5.sp,
+                        style = YcrType.MonoTitle,
                         modifier = Modifier.weight(1f),
                     )
-                    YcrChip("${info.typeLabel} · ${info.members.size}", selected = true)
+                    YcrChip("${groupKind(info)} · ${info.members.size} 个成员", selected = true)
                 }
                 Text(
                     groupMeaning(info),
                     color = Ycr.Dim,
-                    fontFamily = Mono,
-                    fontSize = 9.sp,
-                    lineHeight = 15.sp,
+                    style = YcrType.BodySmall,
                 )
                 if (groupRules.any { it.raw.uppercase().startsWith("MATCH,") }) {
                     NoticeCard("兜底分组：订阅规则的最后一条 MATCH 指向这里，所有未被前面规则命中的流量都会走它。")
@@ -292,17 +288,14 @@ fun NodesScreen(
                 Text(
                     "引用此分组的规则 · ${groupRules.size}",
                     color = Ycr.Green,
-                    fontFamily = Mono,
-                    fontSize = 9.sp,
-                    letterSpacing = 0.8.sp,
+                    style = YcrType.Label,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 if (groupRules.isEmpty()) {
                     Text(
-                        "没有规则直接引用该分组。它通常作为其他分组的成员（例如「节点选择」里的自动选择），由内核按延迟/可用性自动挑选。",
+                        "没有规则直接引用该分组。它通常作为其他分组的成员（例如「节点选择」里的自动选择），由内核按延迟或可用性自动挑选。",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.5.sp,
-                        lineHeight = 14.sp,
+                        style = YcrType.BodySmall,
                     )
                 } else {
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
@@ -310,10 +303,8 @@ fun NodesScreen(
                             Text(
                                 rule.raw,
                                 color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 8.5.sp,
-                                lineHeight = 13.sp,
-                                modifier = Modifier.padding(vertical = 2.dp),
+                                style = YcrType.MonoSmall,
+                                modifier = Modifier.padding(vertical = 3.dp),
                             )
                         }
                     }
@@ -357,18 +348,15 @@ private fun EmptyNodes(onOpenFeeds: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            "NO ACTIVE FEED",
+            "暂无订阅",
             color = Ycr.Ink,
-            fontFamily = Mono,
-            fontSize = 17.sp,
-            letterSpacing = 1.8.sp,
+            style = YcrType.CardTitle,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "导入 Clash 订阅链接以加载分组与节点",
-            color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 10.sp,
+            color = Ycr.Dim,
+            style = YcrType.BodySmall,
         )
         Spacer(Modifier.height(14.dp))
         YcrButton("导入订阅链接", onOpenFeeds, kind = ButtonKind.Primary, icon = Symbols.Add)
@@ -398,16 +386,15 @@ private fun SearchBar(query: String, onChange: (String) -> Unit) {
         BasicTextField(
             state = state,
             lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = TextStyle(color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp),
+            textStyle = YcrType.ItemTitle.copy(color = Ycr.Ink),
             cursorBrush = SolidColor(Ycr.Green),
             modifier = Modifier.weight(1f),
             decorator = { inner ->
                 if (state.text.isEmpty()) {
                     Text(
-                        "搜索节点 / 分组 / 协议…",
+                        "搜索节点、分组或协议…",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 9.5.sp,
+                        style = YcrType.ItemTitle,
                     )
                 }
                 inner()
@@ -428,7 +415,7 @@ private fun GroupChips(groups: List<ProxyGroup>, selected: String?, onSelect: (S
     ) {
         groups.forEachIndexed { index, group ->
             YcrChip(
-                text = "${(index + 1).toString().padStart(2, '0')} ${group.name}",
+                text = "${index + 1}. ${group.name}",
                 selected = group.name == selected,
                 onClick = { onSelect(group.name) },
             )
@@ -447,26 +434,23 @@ private fun GroupCard(
     AppCard(Modifier.fillMaxWidth(), padding = 11.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Micro("GROUP · ${group.typeLabel} · ${count} MEMBERS")
-                Spacer(Modifier.height(3.dp))
+                Micro("${groupKind(group)} · $count 个成员")
+                Spacer(Modifier.height(4.dp))
                 Text(
                     group.name,
                     color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = 15.sp,
-                    letterSpacing = 1.4.sp,
+                    style = YcrType.CardTitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Micro("CURRENT")
-                Spacer(Modifier.height(3.dp))
+                Micro("当前选择")
+                Spacer(Modifier.height(4.dp))
                 Text(
                     selected ?: "—",
                     color = if (selected == null) Ycr.Faint else Ycr.Green,
-                    fontFamily = Mono,
-                    fontSize = 10.5.sp,
+                    style = YcrType.MonoSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 160.dp),
@@ -476,8 +460,8 @@ private fun GroupCard(
             GroupInfoMark(onInfo)
         }
         if (!group.isManual) {
-            Spacer(Modifier.height(6.dp))
-            Micro("AUTO · 由内核自动选择，不可手动切换")
+            Spacer(Modifier.height(8.dp))
+            Micro("自动分组 · 由内核自动选择，不可手动切换")
         }
     }
 }
@@ -494,7 +478,7 @@ private fun MemberListHeader(
         Modifier.fillMaxWidth().height(36.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Micro("MEMBERS // 成员 · $count")
+        Micro("成员 · $count")
         Spacer(Modifier.weight(1f))
         YcrIconButton(
             Symbols.Sort,
@@ -547,7 +531,7 @@ private fun MemberList(
         if (members.isEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("NO MATCHING NODES", color = Ycr.Faint, fontFamily = Mono, fontSize = 9.5.sp)
+                    Text("没有匹配的节点", color = Ycr.Faint, style = YcrType.BodySmall)
                 }
             }
         }
@@ -629,7 +613,7 @@ private fun packRows(members: List<GroupMember>): List<MemberRow> {
     return rows
 }
 
-/** 两列网格里的节点格子：国旗 + 名称（2 行居中省略号）+ 延迟。 */
+/** 两列网格里的节点格子：国旗 + 名称（溢出跑马灯）/ 协议，右侧固定宽度放延迟。 */
 @Composable
 private fun NodeCell(
     member: GroupMember.Node,
@@ -641,43 +625,43 @@ private fun NodeCell(
     val node = member.node
     val tested = latencies.containsKey(node.name)
     val latency = latencies[node.name]
-    val (level, color) = latencyLevel(latency)
-    Column(
+    val (_, color) = latencyLevel(latency)
+    Row(
         modifier
-            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .background(if (isSelected) Ycr.SelectedBg else Color.Transparent)
             .then(
-                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                if (isSelected) Modifier.border(1.dp, Ycr.SelectedBorder)
                 else Modifier.border(1.dp, Ycr.LineFaint),
             )
             .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 9.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        CountryBadge(node.name, Modifier.size(28.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(
-            node.name,
-            color = Ycr.Ink,
-            fontFamily = Mono,
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
-            textAlign = TextAlign.Center,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (isSelected) {
-                YcrChip("SELECTED", selected = true)
-                Spacer(Modifier.width(6.dp))
-            }
+        Column(Modifier.weight(1f)) {
+            Text(
+                node.name,
+                color = Ycr.Ink,
+                style = YcrType.ItemTitle,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE),
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                node.protocol,
+                color = Ycr.Dim,
+                style = YcrType.MonoTag,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.CenterEnd) {
             Text(
                 if (!tested) "--" else nodeLatencyText(latency),
                 color = if (!tested) Ycr.Faint else color,
-                fontFamily = Mono,
-                fontSize = 10.sp,
+                style = YcrType.MonoSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
             )
         }
     }
@@ -693,9 +677,9 @@ private fun SubGroupRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .background(if (isSelected) Ycr.SelectedBg else Color.Transparent)
             .then(
-                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                if (isSelected) Modifier.border(1.dp, Ycr.SelectedBorder)
                 else Modifier.border(1.dp, Color.Transparent),
             )
             .clickable { onClick() }
@@ -703,10 +687,10 @@ private fun SubGroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(30.dp).background(Color(0x0800F5A0)).border(1.dp, Ycr.Line),
+            Modifier.size(32.dp).background(Ycr.Panel2).border(1.dp, Ycr.Line),
             contentAlignment = Alignment.Center,
         ) {
-            Text("⋮⋮", color = Ycr.Dim, fontFamily = Mono, fontSize = 11.sp)
+            Text("组", color = Ycr.Dim, style = YcrType.Label)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -714,26 +698,24 @@ private fun SubGroupRow(
                 Text(
                     group.name,
                     color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = 11.5.sp,
+                    style = YcrType.ItemTitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (isSelected) {
                     Spacer(Modifier.width(6.dp))
-                    YcrChip("SELECTED", selected = true)
+                    YcrChip("已选中", selected = true)
                 }
             }
+            Spacer(Modifier.height(2.dp))
             Text(
-                "${group.typeLabel} · ${group.members.size} MEMBERS",
+                "${groupKind(group)} · ${group.members.size} 个成员",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                letterSpacing = 0.7.sp,
+                style = YcrType.Caption,
             )
         }
-        Text("›", color = Ycr.Dim, fontFamily = Mono, fontSize = 16.sp)
+        Text("›", color = Ycr.Dim, style = YcrType.MonoTitle)
     }
 }
 
@@ -747,9 +729,9 @@ private fun DirectiveRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
+            .background(if (isSelected) Ycr.SelectedBg else Color.Transparent)
             .then(
-                if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
+                if (isSelected) Modifier.border(1.dp, Ycr.SelectedBorder)
                 else Modifier.border(1.dp, Color.Transparent),
             )
             .clickable { onClick() }
@@ -757,22 +739,21 @@ private fun DirectiveRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(30.dp).background(Color(0x08FFFFFF)).border(1.dp, Ycr.Line),
+            Modifier.size(32.dp).background(Ycr.Panel2).border(1.dp, Ycr.Line),
             contentAlignment = Alignment.Center,
         ) {
-            Text("#", color = Ycr.Faint, fontFamily = Mono, fontSize = 12.sp)
+            Text("#", color = Ycr.Faint, style = YcrType.MonoTag)
         }
         Spacer(Modifier.width(10.dp))
         Text(
             name,
-            color = Ycr.Dim,
-            fontFamily = Mono,
-            fontSize = 11.sp,
+            color = if (isSelected) Ycr.Ink else Ycr.Dim,
+            style = YcrType.MonoValue,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (isSelected) YcrChip("SELECTED", selected = true)
+        if (isSelected) YcrChip("已选中", selected = true)
     }
 }
 
@@ -787,13 +768,12 @@ private fun DetailPane(
 ) {
     if (node == null) {
         AppCard(Modifier.fillMaxSize(), padding = 14.dp) {
-            Micro("NODE INSPECTOR")
+            Micro("节点详情")
             Spacer(Modifier.height(10.dp))
             Text(
                 "选择左侧成员查看详情",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.sp,
+                style = YcrType.BodySmall,
             )
         }
         return
@@ -809,36 +789,34 @@ private fun DetailPane(
                 Text(
                     node.name,
                     color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = 12.sp,
+                    style = YcrType.MonoTitle,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     "${node.protocol} · ${group?.name ?: ""}",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.5.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyValue("SERVER", node.server, Modifier.weight(1f))
-            KeyValue("PORT", node.port.toString(), Modifier.weight(1f))
+            KeyValue("服务器", node.server, Modifier.weight(1f))
+            KeyValue("端口", node.port.toString(), Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyValue("PROTOCOL", node.protocol, Modifier.weight(1f))
-            KeyValue("GROUP", group?.name ?: "—", Modifier.weight(1f))
+            KeyValue("协议", node.protocol, Modifier.weight(1f))
+            KeyValue("分组", group?.name ?: "—", Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (!tested) "--" else nodeLatencyText(latency),
                 color = if (!tested) Ycr.Faint else color,
-                fontFamily = Mono,
-                fontSize = 24.sp,
+                style = YcrType.MonoDisplay,
             )
             Spacer(Modifier.width(10.dp))
             LatencyBars(if (tested) level else 0, if (tested) color else Ycr.Faint)
@@ -848,21 +826,20 @@ private fun DetailPane(
         Spacer(Modifier.height(12.dp))
         if (canApply) {
             YcrButton(
-                "APPLY → ${group?.name ?: "GROUP"}",
+                "设为当前节点",
                 onApply,
                 kind = ButtonKind.Primary,
                 icon = Symbols.Check,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            Micro("AUTO GROUP · 由内核自动选择，无需手动应用")
+            Micro("自动分组 · 由内核自动选择，无需手动应用")
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "> endpoint ${node.server}:${node.port}",
+            "${node.server}:${node.port}",
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.5.sp,
+            style = YcrType.MonoCaption,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -888,38 +865,36 @@ private fun NodeDetailContent(
             Text(
                 node.name,
                 color = Ycr.Ink,
-                fontFamily = Mono,
-                fontSize = 12.sp,
+                style = YcrType.MonoTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 "${node.protocol} · ${group?.name ?: ""}",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
+                style = YcrType.Caption,
             )
         }
         YcrIconButton(Symbols.Close, onClose)
     }
     Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        YcrChip("GROUP · ${group?.name ?: "—"}", selected = true)
+        YcrChip("分组 · ${group?.name ?: "—"}", selected = true)
         Spacer(Modifier.weight(1f))
-        Micro(if (canApply) "APPLY TARGET" else "AUTO GROUP")
+        Micro(if (canApply) "可手动应用" else "自动选择")
     }
     Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-        KeyValue("SERVER", node.server, Modifier.weight(1f))
-        KeyValue("PORT", node.port.toString(), Modifier.weight(1f))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KeyValue("服务器", node.server, Modifier.weight(1f))
+        KeyValue("端口", node.port.toString(), Modifier.weight(1f))
     }
     Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (!tested) "--" else nodeLatencyText(latency),
             color = if (!tested) Ycr.Faint else latencyLevel(latency).second,
-            fontFamily = Mono,
-            fontSize = 24.sp,
+            style = YcrType.MonoDisplay,
         )
         Spacer(Modifier.width(10.dp))
         LatencyBars(
@@ -932,9 +907,9 @@ private fun NodeDetailContent(
     Spacer(Modifier.height(12.dp))
     if (canApply) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            YcrButton("COPY", { }, compact = true, icon = Symbols.Copy, modifier = Modifier.weight(1f))
+            YcrButton("复制", { }, compact = true, icon = Symbols.Copy, modifier = Modifier.weight(1f))
             YcrButton(
-                "APPLY → ${group?.name ?: "GROUP"}",
+                "设为当前节点",
                 onApply,
                 kind = ButtonKind.Primary,
                 icon = Symbols.Check,
@@ -943,18 +918,15 @@ private fun NodeDetailContent(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "> apply replaces the current member of this group only",
+            "设为当前节点只会替换此分组当前使用的成员。",
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.5.sp,
+            style = YcrType.Caption,
         )
     } else {
         Text(
-            "> 该分组由内核按延迟自动选择（URL-TEST / FALLBACK），不能手动指定成员。",
+            "该分组由内核按延迟自动选择，不能手动指定成员。",
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.5.sp,
-            lineHeight = 13.sp,
+            style = YcrType.Caption,
         )
     }
 }
@@ -965,20 +937,29 @@ private fun GroupInfoMark(onClick: () -> Unit) {
     Box(
         Modifier
             .size(30.dp)
-            .background(Color(0x0800F5A0))
+            .background(Ycr.Panel2)
             .border(1.dp, Ycr.Line)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text("?", color = Ycr.Dim, fontFamily = Mono, fontSize = 14.sp)
+        Text("?", color = Ycr.Dim, style = YcrType.MonoTitle)
     }
 }
 
+private fun groupKind(group: ProxyGroup): String = when (group.type.lowercase()) {
+    "select" -> "手动选择"
+    "url-test" -> "自动测速"
+    "fallback" -> "故障转移"
+    "load-balance" -> "负载均衡"
+    "relay" -> "链式代理"
+    else -> group.typeLabel
+}
+
 private fun groupMeaning(group: ProxyGroup): String = when (group.type.lowercase()) {
-    "select" -> "手动选择分组（SELECT）：规则命中此分组时，使用你在成员列表里选中的节点；可以随时手动切换。"
-    "url-test" -> "自动测速分组（URL-TEST）：内核按固定间隔测试成员延迟，自动使用延迟最低的成员；不能手动指定。"
-    "fallback" -> "故障转移分组（FALLBACK）：按成员顺序使用，前一个不可用时自动切到下一个；不能手动指定。"
-    "load-balance" -> "负载均衡分组（LOAD-BALANCE）：按策略把连接分散到多个成员；不能手动指定。"
-    "relay" -> "链式代理分组（RELAY）：按顺序串联多个代理。"
-    else -> "分组类型：${group.typeLabel}。"
+    "select" -> "手动选择分组：规则命中此分组时，使用你在成员列表里选中的节点，可以随时手动切换。"
+    "url-test" -> "自动测速分组：内核按固定间隔测试成员延迟，自动使用延迟最低的成员，不能手动指定。"
+    "fallback" -> "故障转移分组：按成员顺序使用，前一个不可用时自动切到下一个，不能手动指定。"
+    "load-balance" -> "负载均衡分组：按策略把连接分散到多个成员，不能手动指定。"
+    "relay" -> "链式代理分组：按顺序串联多个代理。"
+    else -> "分组类型：${groupKind(group)}。"
 }

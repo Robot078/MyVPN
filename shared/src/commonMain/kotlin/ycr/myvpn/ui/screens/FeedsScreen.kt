@@ -69,6 +69,7 @@ import ycr.myvpn.ui.components.maskUrl
 import ycr.myvpn.ui.components.relativeTime
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 
 private val intervals: List<Pair<Int?, String>> = listOf(
     null to "不自动更新",
@@ -105,10 +106,10 @@ fun FeedsScreen(
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "订阅",
-            subtitle = "FEEDS // ${state.feeds.size.toString().padStart(2, '0')} ACTIVE",
+            subtitle = "${state.feeds.size} 个订阅",
             actions = {
                 if (busy != null) {
-                    YcrChip("SYNCING…", selected = true)
+                    YcrChip("同步中…", selected = true)
                 }
                 YcrIconButton(Symbols.Add, { showAdd = true }, active = true, tint = Ycr.Green)
             },
@@ -173,7 +174,7 @@ fun FeedsScreen(
     deleteFeed?.let { feed ->
         OverlayScrim(onDismiss = { deleteFeed = null }) {
             DialogPanel(
-                title = "[ PURGE FEED ]",
+                title = "删除订阅",
                 onClose = { deleteFeed = null },
                 danger = true,
                 modifier = Modifier.widthIn(max = 350.dp),
@@ -197,22 +198,20 @@ fun FeedsScreen(
                 Text(
                     "确定删除订阅「${feed.name}」？",
                     color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = 13.sp,
+                    style = YcrType.ItemTitle,
                 )
                 Text(
                     "节点缓存、测速记录与更新计划将一并清除，此操作不可撤销。",
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.5.sp,
-                    lineHeight = 16.sp,
+                    color = Ycr.Dim,
+                    style = YcrType.BodySmall,
                 )
                 Row(
-                    Modifier.fillMaxWidth().border(1.dp, Color(0x55FF4D6D)).padding(10.dp),
+                    Modifier.fillMaxWidth().border(1.dp, Ycr.Red.copy(alpha = 0.4f)).padding(10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(feed.name, color = Ycr.Ink, fontFamily = Mono, fontSize = 10.5.sp)
-                    Micro("${feed.nodeCount} NODES", color = Ycr.Red)
+                    Text(feed.name, color = Ycr.Ink, style = YcrType.MonoBody)
+                    Micro("${feed.nodeCount} 个节点", color = Ycr.Red)
                 }
             }
         }
@@ -220,11 +219,11 @@ fun FeedsScreen(
 
     renameFeed?.let { feed ->
         EditFeedDialog(
-            title = "EDIT NAME // 编辑名称",
-            label = "DISPLAY NAME // 订阅名称",
+            title = "编辑订阅名称",
+            label = "订阅名称",
             placeholder = "填写订阅名称",
             initial = feed.name,
-            note = "> 仅修改本地显示名称，不影响订阅链接。",
+            note = "仅修改本地显示名称，不影响订阅链接。",
             onClose = { renameFeed = null },
             onConfirm = { name ->
                 repository.setFeedName(feed.id, name)
@@ -235,11 +234,11 @@ fun FeedsScreen(
 
     editUrlFeed?.let { feed ->
         EditFeedDialog(
-            title = "EDIT URL // 编辑链接",
-            label = "SUBSCRIPTION URL // 订阅链接",
+            title = "编辑订阅链接",
+            label = "订阅链接",
             placeholder = "https://…/subscribe?token=…",
             initial = feed.url,
-            note = "> 保存后点击「立即更新」重新拉取节点与流量。",
+            note = "保存后点击「立即更新」重新拉取节点与流量。",
             onClose = { editUrlFeed = null },
             onConfirm = { url ->
                 repository.setFeedUrl(feed.id, url)
@@ -288,9 +287,7 @@ private fun EditFeedDialog(
             Text(
                 note,
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                lineHeight = 14.sp,
+                style = YcrType.Caption,
             )
         }
     }
@@ -328,8 +325,8 @@ private fun FeedCard(
             ) {
                 Box(
                     Modifier
-                        .background(if (feed.lastError == null) Color(0x0D00F5A0) else Color(0x12FF4D6D))
-                        .border(1.dp, if (feed.lastError == null) Ycr.LineStrong else Color(0x55FF4D6D))
+                        .background(if (feed.lastError == null) Ycr.SelectedBg else Ycr.Red.copy(alpha = 0.12f))
+                        .border(1.dp, if (feed.lastError == null) Ycr.SelectedBorder else Ycr.Red.copy(alpha = 0.55f))
                         .padding(7.dp),
                 ) {
                     YcrIcon(Symbols.Cloud, if (feed.lastError == null) Ycr.Green else Ycr.Red, 15.dp)
@@ -347,9 +344,7 @@ private fun FeedCard(
                     Text(
                         feed.name,
                         color = Ycr.Ink,
-                        fontFamily = Mono,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.5.sp,
+                        style = YcrType.MonoTitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -358,11 +353,11 @@ private fun FeedCard(
                     YcrIcon(Symbols.Edit, Ycr.Faint, 11.dp)
                     if (active) {
                         Spacer(Modifier.width(6.dp))
-                        YcrChip("ACTIVE", selected = true)
+                        YcrChip("使用中", selected = true)
                     }
                     if (copied) {
                         Spacer(Modifier.width(6.dp))
-                        YcrChip("COPIED", selected = true)
+                        YcrChip("已复制", selected = true)
                     }
                 }
                 Row(
@@ -375,8 +370,7 @@ private fun FeedCard(
                     Text(
                         maskUrl(feed.url),
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
+                        style = YcrType.MonoCaption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -397,26 +391,22 @@ private fun FeedCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "${feed.nodeCount} NODES",
+                "${feed.nodeCount} 个节点",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.sp,
-                letterSpacing = 0.7.sp,
+                style = YcrType.Caption,
             )
             Spacer(Modifier.width(8.dp))
-            Text("·", color = Ycr.Faint, fontSize = 8.sp)
+            Text("·", color = Ycr.Faint, style = YcrType.Caption)
             Spacer(Modifier.width(8.dp))
             Text(
-                if (feed.lastError != null) "SYNC FAILED" else "SYNC ${relativeTime(feed.lastUpdated)}",
+                if (feed.lastError != null) "同步失败" else relativeTime(feed.lastUpdated),
                 color = if (feed.lastError != null) Ycr.Red else Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.sp,
-                letterSpacing = 0.5.sp,
+                style = YcrType.Caption,
             )
             Spacer(Modifier.weight(1f))
-            YcrChip("AUTO · ${intervalLabel(feed.intervalHours)}", selected = feed.intervalHours != null, onClick = onInterval)
+            YcrChip("自动 · ${intervalLabel(feed.intervalHours)}", selected = feed.intervalHours != null, onClick = onInterval)
             Spacer(Modifier.width(6.dp))
-            Micro("${feed.groupCount} GROUPS")
+            Micro("${feed.groupCount} 个分组")
         }
         if (traffic != null) {
             TrafficBar(
@@ -428,19 +418,17 @@ private fun FeedCard(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Micro("订阅流量 ${formatBytes(traffic.used)} / ${formatBytes(traffic.total)}")
+                Micro("流量 ${formatBytes(traffic.used)} / ${formatBytes(traffic.total)}")
                 Text(
-                    traffic.expireSeconds?.let { "EXP ${formatDate(it)}" } ?: "—",
+                    traffic.expireSeconds?.let { "到期 ${formatDate(it)}" } ?: "—",
                     color = Ycr.Amber,
-                    fontFamily = Mono,
-                    fontSize = 8.sp,
-                    letterSpacing = 0.5.sp,
+                    style = YcrType.MonoCaption,
                 )
             }
         }
         if (feed.lastError != null) {
             Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                NoticeCard("HTTP/解析失败 · ${feed.lastError} · 保留上次缓存节点", danger = true)
+                NoticeCard("同步失败 · ${feed.lastError} · 保留上次缓存节点", danger = true)
             }
         }
         Row(
@@ -449,7 +437,7 @@ private fun FeedCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             YcrButton(
-                if (busy) "SYNCING…" else "立即更新",
+                if (busy) "同步中…" else "立即更新",
                 onUpdate,
                 compact = true,
                 icon = Symbols.Refresh,
@@ -470,9 +458,9 @@ private fun EmptyFeeds(onAdd: () -> Unit) {
     ) {
         YcrIcon(Symbols.Cloud, Ycr.Faint, 36.dp)
         Spacer(Modifier.height(10.dp))
-        Text("NO ACTIVE FEED", color = Ycr.Ink, fontFamily = Mono, fontSize = 16.sp, letterSpacing = 1.8.sp)
+        Text("暂无订阅", color = Ycr.Ink, style = YcrType.CardTitle)
         Spacer(Modifier.height(6.dp))
-        Text("尚未导入订阅 · 粘贴 Clash 订阅链接即可开始", color = Ycr.Faint, fontFamily = Mono, fontSize = 10.sp)
+        Text("导入 Clash 订阅链接，即可加载分组与节点", color = Ycr.Dim, style = YcrType.BodySmall)
         Spacer(Modifier.height(14.dp))
         YcrButton("导入订阅链接", onAdd, kind = ButtonKind.Primary, icon = Symbols.Add)
     }
@@ -493,14 +481,14 @@ private fun AddFeedDialog(
 
     OverlayScrim(onDismiss = onClose) {
         DialogPanel(
-            title = "[ IMPORT FEED ]",
+            title = "导入订阅",
             onClose = onClose,
             modifier = Modifier.widthIn(max = 380.dp),
             footer = {
                 Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     YcrButton("取消", onClose, modifier = Modifier.weight(1f))
                     YcrButton(
-                        if (busy) "PARSING…" else "IMPORT",
+                        if (busy) "解析中…" else "导入",
                         {
                             if (url.isBlank()) {
                                 error = "订阅链接不能为空"
@@ -526,26 +514,24 @@ private fun AddFeedDialog(
             },
         ) {
             Text(
-                "IMPORT A CLASH-COMPATIBLE SUBSCRIPTION",
-                color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                letterSpacing = 1.1.sp,
+                "支持 Clash 兼容的订阅链接，并按 subscription-userinfo 读取流量信息。",
+                color = Ycr.Dim,
+                style = YcrType.BodySmall,
             )
             HackField(
-                label = "SUBSCRIPTION URL // 订阅链接",
+                label = "订阅链接",
                 value = url,
                 onValueChange = { url = it },
                 placeholder = "https://…/subscribe?token=…",
             )
             HackField(
-                label = "DISPLAY NAME // 名称（可选）",
+                label = "名称（可选）",
                 value = name,
                 onValueChange = { name = it },
                 placeholder = "留空则自动识别",
             )
             Column {
-                Micro("AUTO UPDATE // 更新周期")
+                Micro("自动更新")
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     intervals.forEach { (hours, label) ->
@@ -557,11 +543,9 @@ private fun AddFeedDialog(
                 NoticeCard(error ?: "", danger = true)
             }
             Text(
-                "> parse target · yaml_mapping v2 · subscription-userinfo\n> 兼容 Clash / Clash.Meta / 通用 YAML",
+                "兼容 Clash / Clash.Meta / 通用 YAML 配置。",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                lineHeight = 14.sp,
+                style = YcrType.Caption,
             )
         }
     }
@@ -576,7 +560,7 @@ private fun IntervalDialog(
     var value by remember { mutableStateOf(selected) }
     OverlayScrim(onDismiss = onClose) {
         DialogPanel(
-            title = "UPDATE INTERVAL // 更新周期",
+            title = "更新周期",
             onClose = onClose,
             modifier = Modifier.widthIn(max = 350.dp),
             footer = {
@@ -592,18 +576,16 @@ private fun IntervalDialog(
                 intervals.forEach { (hours, label) ->
                     OptionRow(
                         label = label,
-                        meta = if (hours == null) "OFF" else intervalLabel(hours) + ":00:00",
+                        meta = if (hours == null) "不自动" else intervalLabel(hours),
                         selected = value == hours,
                         onClick = { value = hours },
                     )
                 }
             }
             Text(
-                "仅对当前订阅生效；全局默认周期在「设置 · 订阅」修改。",
+                "仅对当前订阅生效。",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                lineHeight = 14.sp,
+                style = YcrType.Caption,
             )
         }
     }

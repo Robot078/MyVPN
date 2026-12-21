@@ -60,6 +60,7 @@ import ycr.myvpn.ui.components.latencyLevel
 import ycr.myvpn.ui.components.nodeLatencyText
 import ycr.myvpn.ui.theme.Mono
 import ycr.myvpn.ui.theme.Ycr
+import ycr.myvpn.ui.theme.YcrType
 import ycr.myvpn.ui.components.VpnOrb
 
 @Composable
@@ -161,7 +162,7 @@ private fun HomeHeader(status: TunnelStatus, wide: Boolean) {
     if (wide) {
         ScreenHeader(
             title = "概览",
-            subtitle = "OVERVIEW // TUNNEL CONSOLE",
+            subtitle = "隧道状态与实时流量",
             actions = { StatusPill(status) },
         )
         return
@@ -170,7 +171,7 @@ private fun HomeHeader(status: TunnelStatus, wide: Boolean) {
         Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .background(Color(0x0800F5A0))
+            .background(Ycr.Panel)
             .border(1.dp, Ycr.LineFaint)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -185,11 +186,9 @@ private fun HomeHeader(status: TunnelStatus, wide: Boolean) {
                 letterSpacing = 2.1.sp,
             )
             Text(
-                "TUNNEL CONSOLE",
+                "本地代理控制台",
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                letterSpacing = 1.5.sp,
+                style = YcrType.Caption,
             )
         }
         StatusPill(status)
@@ -208,14 +207,13 @@ private fun StatusPill(status: TunnelStatus) {
         Spacer(Modifier.width(5.dp))
         Text(
             when (status) {
-                TunnelStatus.CONNECTED -> "SECURE"
-                TunnelStatus.CONNECTING -> "HANDSHAKE"
-                TunnelStatus.DISCONNECTED -> "STANDBY"
+                TunnelStatus.CONNECTED -> "已连接"
+                TunnelStatus.CONNECTING -> "连接中"
+                TunnelStatus.DISCONNECTED -> "未连接"
             },
             color = color,
-            fontFamily = Mono,
-            fontSize = 9.5.sp,
-            letterSpacing = 1.2.sp,
+            style = YcrType.Label,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -244,31 +242,28 @@ private fun CoreSection(status: TunnelStatus, uptimeText: String, onToggle: () -
             Spacer(Modifier.width(7.dp))
             Text(
                 when (status) {
-                    TunnelStatus.CONNECTED -> "TUNNEL ACTIVE  //  ENCRYPTED"
-                    TunnelStatus.CONNECTING -> "HANDSHAKE  //  NEGOTIATING"
-                    TunnelStatus.DISCONNECTED -> "STANDBY  //  NO TUNNEL"
+                    TunnelStatus.CONNECTED -> "隧道运行中 · 流量已加密"
+                    TunnelStatus.CONNECTING -> "正在连接 · 握手协商中"
+                    TunnelStatus.DISCONNECTED -> "未连接 · 隧道待命"
                 },
                 color = when (status) {
                     TunnelStatus.CONNECTED -> Ycr.Green
                     TunnelStatus.CONNECTING -> Ycr.Amber
                     TunnelStatus.DISCONNECTED -> Ycr.Faint
                 },
-                fontFamily = Mono,
-                fontSize = 10.5.sp,
-                letterSpacing = 1.3.sp,
+                style = YcrType.ItemTitle,
+                fontWeight = FontWeight.SemiBold,
             )
         }
         Spacer(Modifier.height(4.dp))
         Text(
             when (status) {
-                TunnelStatus.CONNECTED -> "TAP TO DISCONNECT · 点击断开"
-                TunnelStatus.CONNECTING -> "TAP TO CANCEL · 点击取消"
-                TunnelStatus.DISCONNECTED -> "TAP TO ESTABLISH TUNNEL · 点击连接"
+                TunnelStatus.CONNECTED -> "点击断开"
+                TunnelStatus.CONNECTING -> "点击取消"
+                TunnelStatus.DISCONNECTED -> "点击连接"
             },
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 8.5.sp,
-            letterSpacing = 1.sp,
+            style = YcrType.Caption,
         )
     }
 }
@@ -300,9 +295,9 @@ private fun TrafficPanel(
     }
     val paused = !connected && history.isNotEmpty()
     val statusText = when {
-        connected -> "LIVE · 1S"
-        paused -> "PAUSED · 已保留"
-        else -> "STANDBY"
+        connected -> "实时 · 1 秒"
+        paused -> "已暂停"
+        else -> "待机"
     }
     val statusColor = when {
         connected -> Ycr.Green
@@ -310,7 +305,7 @@ private fun TrafficPanel(
         else -> Ycr.Faint
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("TRAFFIC // 实时流量")
+        SectionLabel("实时流量")
         AppCard(Modifier.fillMaxWidth(), padding = 12.dp) {
             Row(
                 Modifier.fillMaxWidth().clickable { expanded = !expanded },
@@ -318,18 +313,14 @@ private fun TrafficPanel(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "本次连接 · SESSION",
+                        "本次连接",
                         color = Ycr.Ink,
-                        fontFamily = Mono,
-                        fontSize = 10.5.sp,
-                        letterSpacing = 1.sp,
+                        style = YcrType.ItemTitle,
                     )
                     Text(
                         if (paused) "已暂停 · 显示上次会话数据" else "隧道内核对流量实时采样",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 7.5.sp,
-                        letterSpacing = 0.4.sp,
+                        style = YcrType.Caption,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -338,9 +329,7 @@ private fun TrafficPanel(
                     Text(
                         statusText,
                         color = statusColor,
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
-                        letterSpacing = 1.sp,
+                        style = YcrType.Label,
                     )
                 }
                 Spacer(Modifier.width(8.dp))
@@ -361,13 +350,13 @@ private fun TrafficPanel(
                     SummaryRate("↓", formatMbps(traffic.downloadRate), Ycr.Green)
                     SummaryRate("↑", formatMbps(traffic.uploadRate), Ycr.Cyan)
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        "${traffic.connections} 连接",
-                        color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
-                        letterSpacing = 0.5.sp,
-                    )
+                    if (connected) {
+                        Text(
+                            "${traffic.connections} 连接",
+                            color = Ycr.Faint,
+                            style = YcrType.Caption,
+                        )
+                    }
                 }
             } else {
                 Spacer(Modifier.height(10.dp))
@@ -398,9 +387,7 @@ private fun TrafficPanel(
                     Text(
                         "最近 60 秒",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 7.5.sp,
-                        letterSpacing = 0.6.sp,
+                        style = YcrType.Caption,
                     )
                 }
                 Spacer(Modifier.height(4.dp))
@@ -416,11 +403,9 @@ private fun TrafficPanel(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                if (connected) "采集中 · COLLECTING" else "连接后开始统计 · NO SESSION",
+                                if (connected) "正在采集…" else "连接后开始统计",
                                 color = Ycr.Faint,
-                                fontFamily = Mono,
-                                fontSize = 8.sp,
-                                letterSpacing = 1.sp,
+                                style = YcrType.BodySmall,
                             )
                         }
                     }
@@ -430,25 +415,27 @@ private fun TrafficPanel(
                     TotalTile(
                         title = "下载总量",
                         value = formatBytes(traffic.downloadTotal),
-                        hint = "本次连接累计接收",
+                        hint = "累计接收",
                         accent = Ycr.Green,
                         modifier = Modifier.weight(1f),
                     )
                     TotalTile(
                         title = "上传总量",
                         value = formatBytes(traffic.uploadTotal),
-                        hint = "本次连接累计发送",
+                        hint = "累计发送",
                         accent = Ycr.Cyan,
                         modifier = Modifier.weight(1f),
                     )
-                    TotalTile(
-                        title = "活跃连接",
-                        value = traffic.connections.toString(),
-                        hint = "点击查看连接",
-                        accent = Ycr.Amber,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenConnections,
-                    )
+                    if (connected) {
+                        TotalTile(
+                            title = "活跃连接",
+                            value = traffic.connections.toString(),
+                            hint = "点击查看",
+                            accent = Ycr.Amber,
+                            modifier = Modifier.weight(1f),
+                            onClick = onOpenConnections,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(9.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -458,14 +445,12 @@ private fun TrafficPanel(
                     Text(
                         "延迟 ${if (pingTested) nodeLatencyText(ping) else "--"} · 当前节点 TCP 握手",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.sp,
-                        letterSpacing = 0.3.sp,
+                        style = YcrType.Caption,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text("采样 1 秒", color = Ycr.Faint, fontFamily = Mono, fontSize = 7.5.sp)
+                    Text("采样间隔 1 秒", color = Ycr.Faint, style = YcrType.Caption)
                 }
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Ycr.LineFaint))
@@ -473,9 +458,7 @@ private fun TrafficPanel(
                 Text(
                     "以上为本次隧道会话的实时数据。",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 7.5.sp,
-                    lineHeight = 12.sp,
+                    style = YcrType.Caption,
                 )
             }
         }
@@ -485,14 +468,13 @@ private fun TrafficPanel(
 @Composable
 private fun SummaryRate(arrow: String, value: String, accent: Color) {
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(arrow, color = accent, fontFamily = Mono, fontSize = 10.sp)
+        Text(arrow, color = accent, style = YcrType.MonoValue)
         Spacer(Modifier.width(3.dp))
-        Text(value, color = Ycr.Ink, fontFamily = Mono, fontSize = 12.sp, maxLines = 1)
+        Text(value, color = Ycr.Ink, style = YcrType.MonoValue, maxLines = 1)
         Text(
             " Mbps",
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 7.5.sp,
+            style = YcrType.MonoTag,
             modifier = Modifier.padding(bottom = 1.dp),
         )
     }
@@ -509,40 +491,36 @@ private fun RateTile(
 ) {
     Column(
         modifier
-            .background(Color(0xFF070D0F))
+            .background(Ycr.Panel2)
             .border(1.dp, Ycr.LineFaint),
     ) {
-        Box(Modifier.fillMaxWidth().height(2.dp).background(accent.copy(alpha = 0.7f)))
-        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(accent.copy(alpha = 0.8f)))
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                YcrIcon(if (arrowDown) Symbols.Arrowdown else Symbols.Arrowup, accent, 12.dp)
-                Spacer(Modifier.width(4.dp))
+                YcrIcon(if (arrowDown) Symbols.Arrowdown else Symbols.Arrowup, accent, 13.dp)
+                Spacer(Modifier.width(5.dp))
                 Text(
                     title,
                     color = Ycr.Dim,
-                    fontFamily = Mono,
-                    fontSize = 9.5.sp,
-                    letterSpacing = 0.4.sp,
+                    style = YcrType.Label,
                     maxLines = 1,
                 )
             }
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(value, color = Ycr.Ink, fontFamily = Mono, fontSize = 20.sp, maxLines = 1)
+                Text(value, color = Ycr.Ink, style = YcrType.MonoLarge, maxLines = 1)
                 Text(
                     " Mbps",
                     color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 8.sp,
-                    modifier = Modifier.padding(bottom = 3.dp),
+                    style = YcrType.MonoTag,
+                    modifier = Modifier.padding(bottom = 2.dp),
                 )
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 hint,
                 color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 7.5.sp,
+                style = YcrType.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -561,38 +539,35 @@ private fun TotalTile(
 ) {
     Column(
         modifier
-            .background(Color(0xFF070D0F))
+            .background(Ycr.Panel2)
             .border(1.dp, Ycr.LineFaint)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(4.dp).background(accent, CircleShape))
+            Box(Modifier.size(5.dp).background(accent, CircleShape))
             Spacer(Modifier.width(5.dp))
             Text(
                 title,
                 color = Ycr.Dim,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
+                style = YcrType.Label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(5.dp))
         Text(
             value,
             color = Ycr.Ink,
-            fontFamily = Mono,
-            fontSize = 14.sp,
+            style = YcrType.MonoTitle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(1.dp))
+        Spacer(Modifier.height(2.dp))
         Text(
             hint,
             color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 7.sp,
+            style = YcrType.Caption,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -604,7 +579,7 @@ private fun LegendSwatch(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(12.dp).height(2.dp).background(color))
         Spacer(Modifier.width(4.dp))
-        Text(label, color = Ycr.Faint, fontFamily = Mono, fontSize = 7.5.sp, letterSpacing = 0.5.sp)
+        Text(label, color = Ycr.Faint, style = YcrType.Caption)
     }
 }
 
@@ -617,15 +592,14 @@ private fun NodeSection(
     onOpenNodes: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("CURRENT NODE // ${group?.name ?: "节点选择"}")
+        SectionLabel("当前节点")
         if (node == null) {
             AppCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "NO NODE SELECTED",
+                        "未选择节点",
                         color = Ycr.Dim,
-                        fontFamily = Mono,
-                        fontSize = 12.sp,
+                        style = YcrType.ItemTitle,
                         modifier = Modifier.weight(1f),
                     )
                     YcrButton("选择节点", onOpenNodes, compact = true)
@@ -647,17 +621,15 @@ private fun NodeSection(
                     Text(
                         node.name,
                         color = Ycr.Ink,
-                        fontFamily = Mono,
-                        fontSize = 11.5.sp,
+                        style = YcrType.MonoValue,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        "${node.protocol} · ${group?.typeLabel ?: "SELECT"} · ${group?.name ?: "-"}",
+                        "${node.protocol} · ${group?.name ?: "-"}",
                         color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.5.sp,
-                        letterSpacing = 0.6.sp,
+                        style = YcrType.Caption,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -668,8 +640,7 @@ private fun NodeSection(
                     Text(
                         if (tested) nodeLatencyText(ping) else "--",
                         color = color,
-                        fontFamily = Mono,
-                        fontSize = 11.5.sp,
+                        style = YcrType.MonoValue,
                     )
                     Spacer(Modifier.height(3.dp))
                     LatencyBars(level, color)
@@ -684,9 +655,9 @@ private fun NodeSection(
 @Composable
 private fun RoutingSection(state: AppState, onModeChange: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("ROUTING // 分流模式")
+        SectionLabel("分流模式")
         Segmented(
-            options = listOf("GEO-RULE" to "IP 分流", "GLOBAL" to "全局代理"),
+            options = listOf("规则分流" to "按 IP 规则", "全局代理" to "全部走代理"),
             selectedIndex = if (state.mode == "rule") 0 else 1,
             onSelect = { onModeChange(it == 0) },
             modifier = Modifier.fillMaxWidth(),
@@ -698,23 +669,23 @@ private fun RoutingSection(state: AppState, onModeChange: (Boolean) -> Unit) {
 private fun ConfigCard(config: ParsedConfig, feedCount: Int) {
     AppCard(Modifier.fillMaxWidth(), padding = 11.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Micro("CONFIG // 配置概览")
-            Micro("FEEDS $feedCount")
+            Micro("配置概览", color = Ycr.Dim)
+            Micro("$feedCount 个订阅")
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ConfigMetric("NODES", config.nodes.size.toString(), "节点总数", Modifier.weight(1f))
-            ConfigMetric("GROUPS", config.groups.size.toString(), "策略分组", Modifier.weight(1f))
+            ConfigMetric("节点总数", config.nodes.size.toString(), Modifier.weight(1f))
+            ConfigMetric("策略分组", config.groups.size.toString(), Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ConfigMetric(label: String, value: String, hint: String, modifier: Modifier = Modifier) {
+private fun ConfigMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         Micro(label)
-        Text(value, color = Ycr.Ink, fontFamily = Mono, fontSize = 14.sp)
-        Text(hint, color = Ycr.Faint, fontFamily = Mono, fontSize = 7.5.sp)
+        Spacer(Modifier.height(2.dp))
+        Text(value, color = Ycr.Ink, style = YcrType.MonoTitle)
     }
 }
 
@@ -722,20 +693,15 @@ private fun ConfigMetric(label: String, value: String, hint: String, modifier: M
 private fun EmptyFeedCard(onOpenFeeds: () -> Unit) {
     AppCard(Modifier.fillMaxWidth(), padding = 16.dp) {
         Text(
-            "NO ACTIVE FEED",
+            "暂无订阅",
             color = Ycr.Ink,
-            fontFamily = Mono,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            letterSpacing = 1.4.sp,
+            style = YcrType.CardTitle,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "导入 Clash 订阅链接，即可加载分组与节点并建立隧道。",
-            color = Ycr.Faint,
-            fontFamily = Mono,
-            fontSize = 10.5.sp,
-            lineHeight = 17.sp,
+            color = Ycr.Dim,
+            style = YcrType.BodySmall,
         )
         Spacer(Modifier.height(12.dp))
         YcrButton("导入订阅链接", onOpenFeeds, kind = ycr.myvpn.ui.components.ButtonKind.Primary, icon = Symbols.Add)
