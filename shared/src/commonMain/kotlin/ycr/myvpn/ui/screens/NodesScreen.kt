@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,9 +204,7 @@ fun NodesScreen(
                             members = sorted,
                             selected = selected,
                             latencies = latencies,
-                            wide = true,
                             onSelect = ::onMemberTap,
-                            onDetails = { node -> sheetNode = node },
                         )
                     }
                 }
@@ -241,9 +240,7 @@ fun NodesScreen(
                             members = sorted,
                             selected = selected,
                             latencies = latencies,
-                            wide = false,
                             onSelect = ::onMemberTap,
-                            onDetails = { node -> sheetNode = node },
                         )
                     }
                 }
@@ -536,10 +533,10 @@ private fun MemberList(
     members: List<GroupMember>,
     selected: String?,
     latencies: Map<String, Int?>,
-    wide: Boolean,
     onSelect: (GroupMember) -> Unit,
-    onDetails: (ProxyNode) -> Unit,
 ) {
+    // 把连续的节点成员打包成「两列一行」；子组 / 指令各占整行。
+    val rows = remember(members) { packRows(members) }
     LazyColumn(
         Modifier
             .fillMaxWidth()
@@ -554,98 +551,135 @@ private fun MemberList(
                 }
             }
         }
-        items(members, key = { it.name }) { member ->
-            when (member) {
-                is GroupMember.Node -> NodeRow(
-                    node = member.node,
-                    isSelected = member.name == selected,
-                    latencies = latencies,
-                    wide = wide,
-                    onClick = { onSelect(member) },
-                    onDetails = { onDetails(member.node) },
-                )
-                is GroupMember.SubGroup -> SubGroupRow(
-                    group = member.group,
-                    isSelected = member.name == selected,
-                    onClick = { onSelect(member) },
-                )
-                is GroupMember.Directive -> DirectiveRow(
-                    name = member.name,
-                    isSelected = member.name == selected,
-                    onClick = { onSelect(member) },
-                )
+        items(rows, key = { it.key }) { row ->
+            when (row) {
+                is MemberRow.NodePair -> Row(Modifier.fillMaxWidth()) {
+                    NodeCell(
+                        member = row.left,
+                        isSelected = row.left.name == selected,
+                        latencies = latencies,
+                        onClick = { onSelect(row.left) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (row.right != null) {
+                        NodeCell(
+                            member = row.right,
+                            isSelected = row.right.name == selected,
+                            latencies = latencies,
+                            onClick = { onSelect(row.right) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                is MemberRow.Sub -> {
+                    SubGroupRow(
+                        group = row.member.group,
+                        isSelected = row.member.name == selected,
+                        onClick = { onSelect(row.member) },
+                    )
+                    DottedDivider()
+                }
+                is MemberRow.Dir -> {
+                    DirectiveRow(
+                        name = row.member.name,
+                        isSelected = row.member.name == selected,
+                        onClick = { onSelect(row.member) },
+                    )
+                    DottedDivider()
+                }
             }
-            DottedDivider()
         }
     }
 }
 
+/** 列表行模型：节点两两配对成一行；子组 / 指令各占整行。 */
+private sealed interface MemberRow {
+    val key: String
+    data class NodePair(val left: GroupMember.Node, val right: GroupMember.Node?) : MemberRow {
+        override val key: String get() = "pair:${left.name}|${right?.name ?: ""}"
+    }
+    data class Sub(val member: GroupMember.SubGroup) : MemberRow {
+        override val key: String get() = "sub:${member.name}"
+    }
+    data class Dir(val member: GroupMember.Directive) : MemberRow {
+        override val key: String get() = "dir:${member.name}"
+    }
+}
+
+/** 保序打包：连续节点两两配对，子组 / 指令打断配对、各占整行。 */
+private fun packRows(members: List<GroupMember>): List<MemberRow> {
+    val rows = mutableListOf<MemberRow>()
+    var pendingNode: GroupMember.Node? = null
+    fun flush() {
+        pendingNode?.let { rows += MemberRow.NodePair(it, null) }
+        pendingNode = null
+    }
+    members.forEach { m ->
+        when (m) {
+            is GroupMember.Node ->
+                if (pendingNode == null) pendingNode = m
+                else { rows += MemberRow.NodePair(pendingNode!!, m); pendingNode = null }
+            is GroupMember.SubGroup -> { flush(); rows += MemberRow.Sub(m) }
+            is GroupMember.Directive -> { flush(); rows += MemberRow.Dir(m) }
+        }
+    }
+    flush()
+    return rows
+}
+
+/** 两列网格里的节点格子：国旗 + 名称（2 行居中省略号）+ 延迟。 */
 @Composable
-private fun NodeRow(
-    node: ProxyNode,
+private fun NodeCell(
+    member: GroupMember.Node,
     isSelected: Boolean,
     latencies: Map<String, Int?>,
-    wide: Boolean,
     onClick: () -> Unit,
-    onDetails: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val node = member.node
     val tested = latencies.containsKey(node.name)
     val latency = latencies[node.name]
     val (level, color) = latencyLevel(latency)
-    Row(
-        Modifier
-            .fillMaxWidth()
+    Column(
+        modifier
             .background(if (isSelected) Color(0x1400F5A0) else Color.Transparent)
             .then(
                 if (isSelected) Modifier.border(1.dp, Ycr.LineStrong)
-                else Modifier.border(1.dp, Color.Transparent),
+                else Modifier.border(1.dp, Ycr.LineFaint),
             )
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CountryBadge(node.name, Modifier.size(30.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    node.name,
-                    color = Ycr.Ink,
-                    fontFamily = Mono,
-                    fontSize = if (wide) 11.5.sp else 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (isSelected) {
-                    Spacer(Modifier.width(6.dp))
-                    YcrChip("SELECTED", selected = true)
-                }
+        CountryBadge(node.name, Modifier.size(28.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(
+            node.name,
+            color = Ycr.Ink,
+            fontFamily = Mono,
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
+            textAlign = TextAlign.Center,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isSelected) {
+                YcrChip("SELECTED", selected = true)
+                Spacer(Modifier.width(6.dp))
             }
-            Text(
-                node.protocol,
-                color = Ycr.Faint,
-                fontFamily = Mono,
-                fontSize = 8.5.sp,
-                letterSpacing = 0.7.sp,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
             Text(
                 if (!tested) "--" else nodeLatencyText(latency),
                 color = if (!tested) Ycr.Faint else color,
                 fontFamily = Mono,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
             )
-            Spacer(Modifier.height(3.dp))
-            LatencyBars(if (tested) level else 0, if (tested) color else Ycr.Faint)
         }
-        Spacer(Modifier.width(6.dp))
-        YcrIconButton(
-            Symbols.Info,
-            onClick = onDetails,
-            tint = Ycr.Faint,
-        )
     }
 }
 

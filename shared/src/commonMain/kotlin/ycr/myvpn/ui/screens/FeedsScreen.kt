@@ -46,7 +46,6 @@ import ycr.myvpn.core.AppState
 import ycr.myvpn.core.FeedState
 import ycr.myvpn.core.LogLevel
 import ycr.myvpn.core.Logs
-import ycr.myvpn.core.TrafficInfo
 import ycr.myvpn.platform.formatDate
 import ycr.myvpn.ui.Symbols
 import ycr.myvpn.ui.components.AppCard
@@ -123,7 +122,6 @@ fun FeedsScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TrafficSummary(state)
                 state.feeds.forEach { feed ->
                     FeedCard(
                         feed = feed,
@@ -144,36 +142,6 @@ fun FeedsScreen(
                 }
                 if (state.feeds.isEmpty()) {
                     EmptyFeeds { showAdd = true }
-                } else {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Ycr.LineStrong)
-                            .clickable { showAdd = true }
-                            .padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            YcrIcon(Symbols.Add, Ycr.Green, 14.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "导入订阅链接",
-                                color = Ycr.Green,
-                                fontFamily = Mono,
-                                fontSize = 10.5.sp,
-                                letterSpacing = 0.9.sp,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Micro("IMPORT FEED")
-                        }
-                    }
-                    Text(
-                        "兼容 CLASH / CLASH.META / YAML 订阅 · 自动解析节点、分组与流量",
-                        color = Ycr.Faint,
-                        fontFamily = Mono,
-                        fontSize = 8.5.sp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }
@@ -325,61 +293,6 @@ private fun EditFeedDialog(
                 lineHeight = 14.sp,
             )
         }
-    }
-}
-
-@Composable
-private fun TrafficSummary(state: AppState) {
-    val feeds = state.feeds
-    val traffic = feeds.mapNotNull { it.traffic }
-    val upload = traffic.sumOf { it.upload }
-    val download = traffic.sumOf { it.download }
-    val total = traffic.maxOfOrNull { it.total } ?: 0L
-    val expire = feeds.mapNotNull { it.traffic?.expireSeconds }.minOrNull()
-    val used = upload + download
-    val fraction = if (total <= 0) 0f else (used.toDouble() / total).toFloat().coerceIn(0f, 1f)
-    val next = feeds.mapNotNull { it.intervalHours }.minOrNull()
-    AppCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Micro("订阅流量额度 · PROVIDER QUOTA")
-            Micro(if (next != null) "MIN INTERVAL ${intervalLabel(next)}" else "AUTO SYNC OFF", color = Ycr.Green)
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                if (total > 0) formatBytes(used) else "NO DATA",
-                color = Ycr.Ink,
-                fontFamily = Mono,
-                fontSize = 23.sp,
-            )
-            if (total > 0) {
-                Text(
-                    " / ${formatBytes(total)}",
-                    color = Ycr.Faint,
-                    fontFamily = Mono,
-                    fontSize = 9.sp,
-                    modifier = Modifier.padding(bottom = 3.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        TrafficBar(fraction)
-        Spacer(Modifier.height(5.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Micro("↑ 上传 ${formatBytes(upload)}")
-                Micro("↓ 下载 ${formatBytes(download)}")
-            }
-            Text(
-                expire?.let { "EXPIRES ${formatDate(it)}" } ?: "—",
-                color = Ycr.Amber,
-                fontFamily = Mono,
-                fontSize = 8.sp,
-                letterSpacing = 0.6.sp,
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Micro("由订阅服务商统计，与首页本次连接的会话流量无关")
     }
 }
 
