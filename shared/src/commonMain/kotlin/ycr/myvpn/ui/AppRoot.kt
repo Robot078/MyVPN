@@ -1,5 +1,11 @@
 package ycr.myvpn.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -297,6 +304,12 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                             navController = nav,
                             startDestination = "home",
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            enterTransition = { enterSlide(forwardish(push = true)) },
+                            exitTransition = { exitSlide(forwardish(push = true)) },
+                            popEnterTransition = { enterSlide(forwardish(push = false)) },
+                            popExitTransition = { exitSlide(forwardish(push = false)) },
+                            predictivePopEnterTransition = { enterSlide(forwardish(push = false)) },
+                            predictivePopExitTransition = { exitSlide(forwardish(push = false)) },
                         ) {
                             composable("home") {
                                 HomeScreen(
@@ -386,3 +399,31 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
         }
     }
 }
+
+private val TAB_ROUTES = listOf("home", "nodes", "feeds", "settings")
+private const val TAB_TRANSITION_MS = 200
+
+/**
+ * 转场方向：true = 新页从右侧滑入、旧页向左滑出。
+ * 两个 tab 之间按 tab 顺序决定方向（点击和返回切 tab 动画一致）；
+ * tab → 详情页为前进，详情页 → 任意页按返回方向。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardish(push: Boolean): Boolean {
+    val from = TAB_ROUTES.indexOf(initialState.destination.route)
+    val to = TAB_ROUTES.indexOf(targetState.destination.route)
+    return when {
+        from >= 0 && to >= 0 -> to > from
+        from >= 0 && to < 0 -> push
+        else -> false
+    }
+}
+
+private fun enterSlide(forward: Boolean): EnterTransition =
+    slideInHorizontally(animationSpec = tween(TAB_TRANSITION_MS)) { full ->
+        if (forward) full else -full
+    }
+
+private fun exitSlide(forward: Boolean): ExitTransition =
+    slideOutHorizontally(animationSpec = tween(TAB_TRANSITION_MS)) { full ->
+        if (forward) -full else full
+    }
