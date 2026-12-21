@@ -131,7 +131,6 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                 perAppPackages = current.perAppPackages,
                 allowLan = current.allowLan,
                 dns = current.dnsOverride,
-                sniffDomains = current.sniffDomains,
                 logLevel = current.logLevel,
             )
             .onSuccess {
@@ -209,13 +208,6 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
 
     val onDnsOverrideChange: (ycr.myvpn.core.DnsOverride) -> Unit = { dns ->
         repository.setDnsOverride(dns)
-        if (status == TunnelStatus.CONNECTED || status == TunnelStatus.CONNECTING) {
-            activeFeed?.let { restartTunnel(it) }
-        }
-    }
-
-    val onSniffDomainsChange: (Boolean) -> Unit = { enabled ->
-        repository.setSniffDomains(enabled)
         if (status == TunnelStatus.CONNECTED || status == TunnelStatus.CONNECTING) {
             activeFeed?.let { restartTunnel(it) }
         }
@@ -359,7 +351,6 @@ fun AppRoot(repository: AppRepository, backend: AppBackend) {
                                     onOpenDns = { nav.navigate("dns") },
                                     onSystemProxy = onSystemProxy,
                                     onModeChange = onModeChange,
-                                    onSniffDomainsChange = onSniffDomainsChange,
                                 )
                             }
                             composable("perapp") {

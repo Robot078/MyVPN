@@ -40,8 +40,6 @@ data class AppState(
     val allowLan: Boolean = false,
     /** DNS 覆写：关闭时完全跟随订阅（默认、安全）；开启则用自定义 DNS 覆盖订阅。 */
     val dnsOverride: DnsOverride = DnsOverride(),
-    /** 从 TLS SNI / HTTP Host 恢复域名，让分组规则对自解析（DoH）流量也生效。 */
-    val sniffDomains: Boolean = true,
     val systemProxy: Boolean = true,
     val perAppMode: String = "allow",
     val perAppPackages: List<String> = emptyList(),

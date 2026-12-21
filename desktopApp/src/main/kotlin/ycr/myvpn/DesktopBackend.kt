@@ -72,7 +72,6 @@ class DesktopBackend : AppBackend {
         perAppPackages: List<String>,
         allowLan: Boolean,
         dns: DnsOverride,
-        sniffDomains: Boolean,
         logLevel: String,
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -88,7 +87,7 @@ class DesktopBackend : AppBackend {
                     mixedPort = freePort()
                     secret = UUID.randomUUID().toString().replace("-", "")
                     lastMode = if (mode == "global") "global" else "rule"
-                    val config = buildConfig(rawConfig, lastMode, coreDir, allowLan, logLevel, dns, sniffDomains)
+                    val config = buildConfig(rawConfig, lastMode, coreDir, allowLan, logLevel, dns)
                     val configFile = File(coreDir, "config.yaml").apply { writeText(config) }
                     val exe = extractCore(coreDir)
                     val output = File(coreDir, "core.log")
@@ -240,7 +239,7 @@ class DesktopBackend : AppBackend {
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
-    private fun buildConfig(raw: String, mode: String, coreDir: File, allowLan: Boolean, logLevel: String, dns: DnsOverride, sniffDomains: Boolean): String {
+    private fun buildConfig(raw: String, mode: String, coreDir: File, allowLan: Boolean, logLevel: String, dns: DnsOverride): String {
         val loaderOptions = LoaderOptions().apply {
             maxAliasesForCollections = 200
             codePointLimit = 32 * 1024 * 1024
@@ -270,7 +269,7 @@ class DesktopBackend : AppBackend {
         if (dns.enabled) {
             DnsConfigBuilder.buildHosts(dns.hosts)?.let { map["hosts"] = it }
         }
-        map["sniffer"] = buildSniffer(map["sniffer"], sniffDomains)
+        // sniffer 完全跟随订阅（不在 UI 暴露开关，和 Clash Verge 现状一致）。
 
         val rules = map["rules"] as? List<*>
         if (rules.isNullOrEmpty() && mainGroup != null) {
@@ -286,25 +285,6 @@ class DesktopBackend : AppBackend {
         val out = Yaml(options).dump(map)
         File(coreDir, "config.raw.yaml").writeText(out)
         return out
-    }
-
-    /**
-     * 与 Android 端一致：
-     * 1 = 完全跟随订阅；2 = 国内订阅 / 国外节点；3 = 全部走节点。
-     */
-    private fun buildSniffer(raw: Any?, enabled: Boolean): Map<String, Any?> {
-        val sniffer = LinkedHashMap<String, Any?>()
-        (raw as? Map<*, *>)?.forEach { (key, value) -> if (key is String) sniffer[key] = value }
-        sniffer["enable"] = enabled
-        if (!enabled) return sniffer
-        sniffer["parse-pure-ip"] = true
-        if (sniffer["sniff"] == null) {
-            sniffer["sniff"] = linkedMapOf(
-                "TLS" to linkedMapOf("ports" to listOf(443, 8443)),
-                "HTTP" to linkedMapOf("ports" to listOf(80)),
-            )
-        }
-        return sniffer
     }
 
     private fun coreLogLevel(level: String): String = when (level.uppercase()) {

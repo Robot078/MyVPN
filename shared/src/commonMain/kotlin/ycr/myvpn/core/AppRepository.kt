@@ -310,11 +310,6 @@ class AppRepository(
         updateState { it.copy(allowLan = enabled) }
     }
 
-    fun setSniffDomains(enabled: Boolean) {
-        updateState { it.copy(sniffDomains = enabled) }
-        Logs.i("sniff", "domain sniffing ${if (enabled) "enabled" else "disabled"}")
-    }
-
     /** 更新 DNS 覆写配置（关闭时跟随订阅，开启时覆盖）。 */
     fun setDnsOverride(dns: DnsOverride) {
         updateState { it.copy(dnsOverride = dns) }

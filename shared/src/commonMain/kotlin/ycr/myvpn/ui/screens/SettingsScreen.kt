@@ -61,7 +61,6 @@ fun SettingsScreen(
     onOpenDns: () -> Unit,
     onSystemProxy: (Boolean) -> Unit,
     onModeChange: (Boolean) -> Unit,
-    onSniffDomainsChange: (Boolean) -> Unit,
 ) {
     val platform = platformName()
     var showLogLevel by remember { mutableStateOf(false) }
@@ -137,18 +136,6 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             YcrIcon(Symbols.Chev, Ycr.Faint, 13.dp)
-                        },
-                    )
-                    SettingRow(
-                        Symbols.Search,
-                        "域名嗅探",
-                        if (state.sniffDomains) {
-                            "TLS/HTTP 还原域名，分组规则对自解析流量生效"
-                        } else {
-                            "纯 IP 连接仅按 IP/GEOIP 规则匹配"
-                        },
-                        right = {
-                            YcrSwitch(state.sniffDomains, onCheckedChange = onSniffDomainsChange)
                         },
                     )
                     SettingRow(

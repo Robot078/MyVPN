@@ -23,11 +23,43 @@ object DnsConfigBuilder {
         // 字段级 merge：订阅 dns 为底，覆写里「已设置」的字段覆盖同名键。
         val dns = LinkedHashMap<String, Any?>()
         subDns?.let { dns.putAll(it) }
+        val oldListen = (subDns?.get("listen") as? String)?.trim().orEmpty()
         buildOverride(override).forEach { (key, value) ->
             if (isSet(value)) dns[key] = value
         }
+        val newListen = (dns["listen"] as? String)?.trim().orEmpty()
+        pruneStaleSelfRef(dns, oldListen, newListen)
         ensureFakeIpRange6(dns)
         return dns
+    }
+
+    /**
+     * 智能清理自指 DNS：有些订阅把 nameserver 指向内核自己的 DNS 监听端口（如
+     * `udp://127.0.0.1:7874`，配合订阅自带的 `listen: 127.0.0.1:7874`）。覆写改了 listen 后，
+     * 这些自指项仍指向旧端口，而那里已无服务 → 解析 connection refused → 断网。
+     * 因此：当 listen 被覆写改动时，从各 nameserver 列表里剔除指向「旧 listen 端口」的自指项；
+     * 剔除后列表为空则删掉该键，交还内核默认行为。
+     */
+    private fun pruneStaleSelfRef(dns: MutableMap<String, Any?>, oldListen: String, newListen: String) {
+        if (oldListen.isBlank() || oldListen == newListen) return
+        val stalePort = oldListen.substringAfterLast(':', "").trim()
+        if (stalePort.isBlank()) return
+        val keys = listOf("proxy-server-nameserver", "nameserver", "fallback", "default-nameserver", "direct-nameserver")
+        keys.forEach { key ->
+            val list = dns[key] as? List<*> ?: return@forEach
+            val kept = list.filterNot { item ->
+                val s = (item as? String)?.trim().orEmpty()
+                s.isNotEmpty() && isLoopbackPort(s, stalePort)
+            }
+            if (kept.isEmpty()) dns.remove(key) else dns[key] = kept
+        }
+    }
+
+    /** 判断一个 nameserver 字符串是否是「指向本机回环的 stalePort 端口」的自指项。 */
+    private fun isLoopbackPort(server: String, port: String): Boolean {
+        if (!server.contains(":$port")) return false
+        val s = server.lowercase()
+        return s.contains("127.0.0.1") || s.contains("[::1]") || s.contains("localhost")
     }
 
     /** 对齐 verge 的 is_set：null / 空串 / 空列表 / 空对象 / 布尔 false 均视为「未设置」。 */

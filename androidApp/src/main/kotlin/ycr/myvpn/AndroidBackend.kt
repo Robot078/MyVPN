@@ -39,7 +39,6 @@ class AndroidBackend(private val context: Context) : AppBackend {
         perAppPackages: List<String>,
         allowLan: Boolean,
         dns: DnsOverride,
-        sniffDomains: Boolean,
         logLevel: String,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
@@ -55,7 +54,7 @@ class AndroidBackend(private val context: Context) : AppBackend {
             AndroidTunnel.secret = secret
             AndroidTunnel.lastError = null
 
-            val config = MihomoConfig.build(rawConfig, mode, mixedPort, apiPort, secret, allowLan, logLevel, dns, sniffDomains)
+            val config = MihomoConfig.build(rawConfig, mode, mixedPort, apiPort, secret, allowLan, logLevel, dns)
             val configFile = File(coreDir, "config.yaml").apply { writeText(config) }
 
             Logs.i(
